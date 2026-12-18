@@ -28,7 +28,7 @@ export function useEditShortcuts(edit, active) {
     const onPointerDown = event => { pointerInside = Boolean(viewerElement?.current?.contains(event.target)); };
     const onKeyDown = event => {
       const element = viewerElement?.current;
-      if (!element || event.defaultPrevented || event.altKey) return;
+      if (!element || event.defaultPrevented || event.isComposing || event.keyCode === 229 || event.altKey) return;
       // F2 renames what is selected in the design tree, as in SolidWorks.
       if (event.key === "F2" && !event.metaKey && !event.ctrlKey && !event.shiftKey) {
         const target = event.target;

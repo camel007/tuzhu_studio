@@ -155,7 +155,8 @@ export function treeSketch(tree, id) {
  * row under the feature that takes it. Null for a sketch the tree does not show.
  */
 export function sketchTreeId(tree, view) {
-  const owner = treeFeatures(tree).find(feature => feature.sketch && feature.sketch.file === view?.file && feature.sketch.line === view?.line);
+  const owner = treeFeatures(tree).find(feature => feature.sketch && feature.sketch.file === view?.file && feature.sketch.line === view?.line
+    && (!view?.name || !feature.sketch.constrained || feature.sketch.title === view.name));
   if (!owner) return null;
   return owner.kind === "Sketch" ? owner.id : owner.sketch.id;
 }
@@ -178,8 +179,13 @@ export function partSide(view, bounds) {
   return 0;
 }
 
-/** A constrained sketch as the part's last trace solved it, by where its script makes it. */
-export const sketchView = (state, sketch) => (state?.sketches || []).find(view => sketch && view.file === sketch.file && view.line === sketch.line) || null;
+/** A loop can build several named sketches at one source line. Never open a sibling as the selected sketch. */
+export function sketchView(state, sketch) {
+  if (!sketch) return null;
+  const matches = (state?.sketches || []).filter(view => view.file === sketch.file && view.line === sketch.line);
+  return matches.find(view => view.name && view.name === sketch.title)
+    || (matches.length === 1 && (!sketch.constrained || !matches[0].name) ? matches[0] : null);
+}
 
 /** The name a new sketch of the part takes: one past the last its tree shows, as SolidWorks numbers them. */
 export function nextSketchName(tree) {

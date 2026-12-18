@@ -18,6 +18,7 @@ import { selectionItems } from "./editMode.js";
 import { isEdgeItem, isFaceItem } from "./selectors.js";
 import { WORKSPACE_PRESS_CLASS } from "../../../lib/workspaceSurface.js";
 import { EDIT_TEXT_CLASSES } from "./editText.js";
+import { useCadText } from "./i18n/useCadText.js";
 
 const PREVIEW_WAIT_MS = 250;
 
@@ -35,6 +36,7 @@ const PREVIEW_WAIT_MS = 250;
  * @param {{ edit: ReturnType<typeof import("./useEditMode.js").useEditMode>, references?: any[] }} props
  */
 export default function EditCustomFeature({ edit, references = [] }) {
+  const t = useCadText();
   const definition = useMemo(() => customDefinition(edit.state, edit.command, edit.editing), [edit.state, edit.command, edit.editing]);
   const [values, setValues] = useState(() => customValues(definition));
   const [picks, setPicks] = useState({});
@@ -73,6 +75,17 @@ export default function EditCustomFeature({ edit, references = [] }) {
     const reply = await edit.run(request);
     if (!reply?.ok) setFaulty(reply?.featureError?.param || null);
   };
+  // Names, descriptions, groups and choices come from the feature author's declaration.
+  const pickText = param => {
+    const selected = picks[param.name];
+    if (!t.zh) return pickWords(param, selected, definition.editing);
+    const count = selected?.length || (definition.editing ? param.value : 0);
+    const edges = param.kind === "edges";
+    if (!count) return param.max === 1 ? t(edges ? "Select an edge" : "Select a face") : t(edges ? "Select edges" : "Select faces");
+    return selected?.length
+      ? t(edges ? "{count} edges" : "{count} faces", { count })
+      : t(edges ? "{count} edges, as written" : "{count} faces, as written", { count });
+  };
   const label = param => <span className={cn(param.name === marked && "text-destructive")}>{param.label}</span>;
   const control = param => {
     const invalid = param.name === marked;
@@ -87,19 +100,19 @@ export default function EditCustomFeature({ edit, references = [] }) {
     if (param.kind === "faces" || param.kind === "edges") {
       const on = active === param.name;
       return <FileSheetControlRow key={param.name} label={label(param)} trailing={<button type="button" aria-pressed={on}
-        aria-label={`${param.label}: ${pickWords(param, picks[param.name], definition.editing)}`} disabled={edit.saving}
+        aria-label={`${param.label}: ${pickText(param)}`} disabled={edit.saving}
         onClick={() => { setFaulty(null); setActive(on ? null : param.name); }}
         className={cn("flex h-6 min-w-0 max-w-[10rem] items-center rounded-md border px-2 text-tiny", WORKSPACE_PRESS_CLASS,
           on ? "border-info bg-info/10 text-foreground" : "border-input text-muted-foreground hover:bg-accent/50",
           invalid && "border-destructive")}>
-        <span className="truncate">{pickWords(param, picks[param.name], definition.editing)}</span>
+        <span className="truncate">{pickText(param)}</span>
       </button>} />;
     }
     return <FileSheetControlRow key={param.name} label={label(param)} trailing={<span className="flex shrink-0 items-center gap-1">
       <FileSheetValueInput value={values[param.name] ?? ""} ariaLabel={param.label} disabled={edit.saving}
         aria-invalid={invalid || undefined} className={cn(invalid && "border-destructive")}
         onValueCommit={draft => set(param.name)(String(draft).trim())} />
-      <span className="w-4 text-tiny text-muted-foreground">{param.unit || (param.kind === "angle" ? "deg" : "")}</span>
+      <span className="w-4 text-tiny text-muted-foreground">{param.unit || (param.kind === "angle" ? t("deg") : "")}</span>
     </span>} />;
   };
   const sections = customGroups(definition);
@@ -113,7 +126,7 @@ export default function EditCustomFeature({ edit, references = [] }) {
     <div className="flex items-center gap-1.5 border-b border-border px-2 py-1.5">
       <FeatureIcon kind={definition.name} />
       <h2 className="min-w-0 flex-1 truncate text-xs font-normal leading-4 text-foreground">{title}</h2>
-      <button type="button" aria-label="Close" title="Close" disabled={edit.saving} onClick={edit.close}
+      <button type="button" aria-label={t("Close")} title={t("Close")} disabled={edit.saving} onClick={edit.close}
         className="flex size-6 shrink-0 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-accent/50 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/45 disabled:opacity-50 [&_svg]:size-3.5">
         <X aria-hidden="true" />
       </button>
@@ -127,10 +140,10 @@ export default function EditCustomFeature({ edit, references = [] }) {
         </FoldedSection>)}
     </div>
     {activeParam ? <p className={`${EDIT_TEXT_CLASSES} pb-1`}>
-      Select {activeParam.kind} on the model for {activeParam.label}.</p> : null}
+      {t(activeParam.kind === "edges" ? "Select edges on the model for {name}." : "Select faces on the model for {name}.", { name: activeParam.label })}</p> : null}
     {/* The preview's refusal, unless OK's own already says it above the dialog (`edit.error`): the words once. */}
     {shown?.status === "failed" && !edit.error ? <ErrorWords error={shown.error} className="px-2 pb-1 leading-4" aria-live="polite" /> : null}
-    {edit.saving ? <p className={`${EDIT_TEXT_CLASSES} pb-2`} aria-live="polite">Applying</p> : null}
+    {edit.saving ? <p className={`${EDIT_TEXT_CLASSES} pb-2`} aria-live="polite">{t("Applying")}</p> : null}
     <ConfirmButtons onOk={() => void ok()} onCancel={edit.close} busy={edit.saving} className="border-t border-border px-2 py-2" />
   </div>;
 }

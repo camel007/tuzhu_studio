@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
+import { displayTitles, featureTitle, ribbonZh } from "./i18n/ribbon.js";
 import { COMMAND_WORDS, findCommands } from "./commandSearch.js";
 import { EDIT_COMMANDS } from "./editMode.js";
 import { SOLID_GROUPS, nxCommand } from "./nx.js";
@@ -199,4 +200,46 @@ test("finds a button the toolbar has that it does not know, a project's custom f
   assert.deepEqual(findCommands("spaced", { extra }).map(each => each.id), ["custom:flange_features.bolt_circle"]);
   assert.equal(findCommands("", { extra }).at(-1).label, "Bolt Circle");
   assert.deepEqual(findCommands("bolt").map(each => each.label), []);
+});
+
+test("searches Chinese substrings and English names and aliases independently of the displayed language", () => {
+  const labels = { mass: "质量属性", measure: "测量", sketch: "编辑草图" };
+  assert.deepEqual(ids("属性"), ["mass"]);
+  assert.deepEqual(ids("mass prop", { labels }), ["mass"]);
+  assert.deepEqual(ids("measure", { labels }), ["measure", "mass"]);
+  assert.deepEqual(ids("volume", { labels }), ["mass"]);
+  assert.deepEqual(ids("edit sk", { labels }), ["sketch"]);
+  assert.deepEqual(ids("凸台"), ["extrude", "revolve", "sweep", "loft"]);
+  assert.deepEqual(ids("拉伸凸台基体"), ["extrude"]);
+  assert.deepEqual(ids("圆角", { sketching: true }), ["fillet"]);
+  assert.deepEqual(ids("绘制圆角"), []);
+  assert.deepEqual(ids("测量", { extra: [{ id: "custom:measure", label: "Measure" }] }), ["measure"]);
+});
+
+test("every built-in command has a searchable Chinese label in its own workspace", () => {
+  for (const sketching of [false, true]) {
+    for (const { id, label } of findCommands("", { sketching })) {
+      const translated = ribbonZh[label];
+      assert.ok(translated, label);
+      const options = { sketching, labels: { [id]: translated } };
+      assert.ok(ids(translated, options).includes(id), label);
+      assert.ok(ids(label, options).includes(id), label);
+    }
+  }
+});
+
+test("only auto-numbered features change in the view, even when an assigned name looks automatic", () => {
+  assert.equal(featureTitle("Boss-Extrude1"), "凸台-拉伸1");
+  assert.equal(featureTitle("Sketch12"), "草图12");
+  assert.equal(featureTitle("Custom Sketch12"), "Custom Sketch12");
+  const tree = { features: [
+    { id: "a", kind: "Fillet", named: "Fillet6" },
+    { id: "b", kind: "Boss-Extrude", sketch: { id: "s" } },
+    { id: "c", kind: "Sketch", sketch: { id: "c" } },
+  ] };
+  const state = { features: [{ key: "c", sketch: { name: "Sketch2" } }] };
+  const labels = new Map([["a", "Fillet6"], ["b", "Boss-Extrude1"], ["s", "Sketch1"], ["c", "Sketch2"]]);
+  const shown = displayTitles({ zh: true }, labels, tree, state);
+  assert.deepEqual([...shown.values()], ["Fillet6", "凸台-拉伸1", "草图1", "Sketch2"]);
+  assert.equal(labels.get("s"), "Sketch1");
 });

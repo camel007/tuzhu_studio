@@ -1,3 +1,5 @@
+import { featureTitle } from "./i18n/ribbon.js";
+import { useCadText } from "./i18n/useCadText.js";
 import { Fragment, useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { ChevronDown, ChevronsRight, LoaderCircle, Search } from "lucide-react";
 import {
@@ -43,10 +45,16 @@ const PRESSED_CLASS = "bg-cad-ws-selected text-info hover:bg-cad-ws-selected hov
 // pitch is as wide as the longest word a name has ("Construction"). Without names (`compact`, where not even one named group
 // fits) the buttons narrow to their icons.
 const LABEL_CLASS = "w-full whitespace-normal text-center leading-[1.1]";
+// Keep the second term intact when a long command needs two lines at the standard button width.
+function ribbonLabel(label) {
+  const parts = /^(拉伸|旋转|扫描|放样)(凸台\/基体)$|^(圆心)(起终点圆弧)$/.exec(label);
+  if (!parts) return label;
+  return <>{parts[1] || parts[3]}<span className="inline-block whitespace-nowrap">{parts[2] || parts[4]}</span></>;
+}
 // The tab row's icon buttons: a 28px target round a 16px icon.
 const TAB_ROW_BUTTON_CLASS = "size-7 rounded-control hover:bg-cad-ws-hover";
 // A tab: its name as it is written, the one in front underlined.
-const TAB_CLASS = "flex items-center border-b-2 border-transparent px-2.5 text-xs leading-none text-foreground/75 transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/45";
+const TAB_CLASS = "flex shrink-0 items-center whitespace-nowrap border-b-2 border-transparent px-2.5 text-xs leading-none text-foreground/75 transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/45";
 // A group's title under its buttons; where it is the group's menu it is a button too.
 const TITLE_CLASS = "py-0.5 text-tiny leading-3 text-muted-foreground";
 // The title's band: a rule the width of the group, meeting the divider, the title centered under it, so it names the whole group and not the button over it.
@@ -65,7 +73,7 @@ function RibbonButton({ label, icon, active, disabled = false, description, onCl
       className={cn(BUTTON_CLASS, active && PRESSED_CLASS, compact && "w-9 justify-center pt-0")}
       onClick={onClick}>
       {icon}
-      {compact ? null : <span className={LABEL_CLASS}>{label}</span>}
+      {compact ? null : <span className={LABEL_CLASS}>{ribbonLabel(label)}</span>}
     </button>
   </TooltipHint>;
 }
@@ -121,7 +129,7 @@ function buttonsFitting(group, start, end) {
  * edges are the groups' widths summed, as the row packs them with no gap: where they place
  * themselves (a group at the row's end) does not change what they need.
  */
-function useRibbonFit(rowRef, moreRef, key) {
+function useRibbonFit(rowRef, moreRef, key, preferLabels) {
   const [fit, setFit] = useState(ALL_NAMED);
   const named = useRef(null);
   const moreWidth = useRef(MORE_WIDTH_PX);
@@ -143,15 +151,19 @@ function useRibbonFit(rowRef, moreRef, key) {
       : buttonsFitting(groups[count], (rights[count - 1] || 0), room - (count === groups.length - 1 ? 0 : moreWidth.current));
     let next;
     if (row.dataset.compact !== "true") {
-      named.current = { first: rights[0], all: rights.at(-1) };
-      next = count ? { compact: false, count, partial } : { compact: true, count: Infinity, partial: 0 };
+      // Keep Chinese labels when the first three tools still fit. Remember their measured
+      // width so that resizing out of compact mode uses the same threshold at every scale.
+      const fourth = preferLabels && groups[0].querySelector("[data-cad-ribbon-items]")?.children[3]?.firstElementChild;
+      const first = fourth ? fourth.offsetLeft - groups[0].offsetLeft : rights[0];
+      named.current = { first, all: rights.at(-1) };
+      next = count || (preferLabels && partial >= 3) ? { compact: false, count, partial } : { compact: true, count: Infinity, partial: 0 };
     } else if (!named.current || named.current.all <= room || named.current.first <= room - moreWidth.current) {
       next = ALL_NAMED; // the names fit again, or their width is not known yet: shown to learn it
     } else {
       next = { compact: true, count, partial };
     }
     setFit(current => (current.compact === next.compact && current.count === next.count && current.partial === next.partial ? current : next));
-  }, [rowRef, moreRef]);
+  }, [rowRef, moreRef, preferLabels]);
   // Other groups or names: their width with names is learnt again.
   useLayoutEffect(() => { named.current = null; }, [key]);
   useLayoutEffect(measure, [measure, key, fit]);
@@ -172,16 +184,18 @@ function useRibbonFit(rowRef, moreRef, key) {
  * sketch tool family's, and the Custom features'). Items with a `section` are listed under it, each section once.
  */
 function FamilyMenu({ label, items, onPick, noun = "tools" }) {
+  const t = useCadText();
+  const menuLabel = noun === "features" ? t("Custom features") : t("{label} tools", { label: t(label) });
   return <DropdownMenu modal={false}>
-    <TooltipHint content={`${label} ${noun}`}>
+    <TooltipHint content={menuLabel}>
       <DropdownMenuTrigger asChild>
-        <button type="button" aria-label={`${label} ${noun}`}
+        <button type="button" aria-label={menuLabel}
           className={`-ml-1 flex h-[3.875rem] w-3.5 shrink-0 items-start justify-center rounded-md pt-3 text-sidebar-foreground/60 hover:bg-cad-ws-hover hover:text-sidebar-accent-foreground aria-expanded:bg-cad-ws-selected [&_svg]:size-3 ${WORKSPACE_PRESS_CLASS}`}>
           <ChevronDown aria-hidden="true" />
         </button>
       </DropdownMenuTrigger>
     </TooltipHint>
-    <DropdownMenuContent align="start" sideOffset={4} collisionPadding={8} aria-label={`${label} ${noun}`}
+    <DropdownMenuContent align="start" sideOffset={4} collisionPadding={8} aria-label={menuLabel}
       className={cn(FLOATING_SURFACE_CLASS, "w-60 data-[state=closed]:animate-none!")}>
       {items.map((item, index) => <Fragment key={item.id}>
         {item.section && item.section !== items[index - 1]?.section ? <>
@@ -210,9 +224,10 @@ function GroupItems({ items }) {
  * Expressions, Exploded Views), and a button called by that name is the command.
  */
 function GroupMenu({ title, items }) {
+  const t = useCadText();
   return <DropdownMenu modal={false}>
     <DropdownMenuTrigger asChild>
-      <button type="button" aria-label={`${title} commands`} className={cn(TITLE_CLASS, "flex items-center gap-1 rounded-control px-1.5 transition-colors hover:bg-cad-ws-hover hover:text-sidebar-accent-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/45 aria-expanded:bg-cad-ws-selected")}>
+      <button type="button" aria-label={t("{title} commands", { title })} className={cn(TITLE_CLASS, "flex items-center gap-1 rounded-control px-1.5 transition-colors hover:bg-cad-ws-hover hover:text-sidebar-accent-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/45 aria-expanded:bg-cad-ws-selected")}>
         {title}<ChevronDown className="size-3 shrink-0" aria-hidden="true" />
       </button>
     </DropdownMenuTrigger>
@@ -226,16 +241,17 @@ function GroupMenu({ title, items }) {
 
 /** The groups that did not fit, as one menu: each group's title, then its commands. */
 function MoreMenu({ groups }) {
+  const t = useCadText();
   return <DropdownMenu modal={false}>
-    <TooltipHint content="More commands">
+    <TooltipHint content={t("More commands")}>
       <DropdownMenuTrigger asChild>
-        <button type="button" aria-label="More commands" className={cn(BUTTON_CLASS, "w-9 justify-center pt-0 aria-expanded:bg-cad-ws-selected [&_svg]:size-5")}>
+        <button type="button" aria-label={t("More commands")} className={cn(BUTTON_CLASS, "w-9 justify-center pt-0 aria-expanded:bg-cad-ws-selected [&_svg]:size-5")}>
           <ChevronsRight aria-hidden="true" />
         </button>
       </DropdownMenuTrigger>
     </TooltipHint>
     {/* Closes with no exit animation, so a quick second press always reaches the button. */}
-    <DropdownMenuContent align="end" sideOffset={4} collisionPadding={8} aria-label="More commands"
+    <DropdownMenuContent align="end" sideOffset={4} collisionPadding={8} aria-label={t("More commands")}
       className={cn(FLOATING_SURFACE_CLASS, "w-56 data-[state=closed]:animate-none!")}>
       {groups.map((group, index) => <Fragment key={group.title}>
         {index ? <DropdownMenuSeparator /> : null}
@@ -256,10 +272,11 @@ const shownItems = group => (group.shown === undefined ? group.items : group.ite
  * them; one without draws them all, under a plain title, until they do not all fit.
  */
 function RibbonGroups({ groups }) {
+  const t = useCadText();
   const rowRef = useRef(null);
   const moreRef = useRef(null);
   const key = groups.map(group => `${group.title}:${shownItems(group).map(item => item.label).join(",")}`).join("|");
-  const fit = useRibbonFit(rowRef, moreRef, key);
+  const fit = useRibbonFit(rowRef, moreRef, key, t.zh);
   const folded = groups.slice(fit.count + (fit.partial ? 1 : 0));
   return <>
     <div ref={rowRef} data-compact={fit.compact ? "true" : "false"} className={cn("relative flex min-w-0 flex-1 items-stretch overflow-hidden", TITLE_RULE_CLASS)}>
@@ -276,7 +293,7 @@ function RibbonGroups({ groups }) {
     </div>
     {folded.length ? <div ref={moreRef} className="flex shrink-0 flex-col border-x border-border" data-cad-ribbon-more="">
       <div className="flex items-center px-pad pt-1"><MoreMenu groups={folded} /></div>
-      <div className={TITLE_BAND_CLASS}><span className={TITLE_CLASS}>More</span></div>
+      <div className={TITLE_BAND_CLASS}><span className={TITLE_CLASS}>{t("More")}</span></div>
     </div> : null}
   </>;
 }
@@ -329,6 +346,7 @@ function searchable(groups, extras = []) {
  */
 export default function EditRibbon({ tools, edit, onCommand = id => edit.open(id), onSketch = () => edit.startPicking(), sketchLabel = "Sketch",
   canOpenParts = false, onNormalTo = null, view = null }) {
+  const t = useCadText();
   const byId = new Map(tools.map(tool => [tool.id, tool]));
   // The tab in front, as NX keeps it while the part is open.
   const [tab, setTab] = useState("solid");
@@ -352,22 +370,22 @@ export default function EditRibbon({ tools, edit, onCommand = id => edit.open(id
   // What it is busy with, said with a spinner and a line along the ribbon's foot, as a CAD tool's
   // status bar shows a rebuild: never a word alone that could be a label.
   const busy = busyState(edit);
-  const status = busy?.text || buildingText(state?.building) || (edit.status === "ready" ? "Saved" : "");
+  const status = t(busy?.text || buildingText(state?.building) || (edit.status === "ready" ? "Saved" : ""));
   const commandsIdle = edit.status !== "ready" || edit.saving || edit.rolling;
   // An assembly places its parts: a part is modeled on its own, opened from the design tree, as
   // SolidWorks models a part in its own window.
   const placing = Boolean(edit.state?.components?.length);
   const modelingOff = commandsIdle || placing;
   const placingWords = !placing ? undefined : canOpenParts
-    ? "This is the assembly. Isolate a part to edit it: double-click it in the design tree."
-    : "This is the assembly. Ask the agent to change a part.";
+    ? t("This is the assembly. Isolate a part to edit it: double-click it in the design tree.")
+    : t("This is the assembly. Ask the agent to change a part.");
   const commandIcon = id => { const Icon = COMMAND_ICONS[id]; return <Icon aria-hidden="true" />; };
   // A model effect of the strip (Exploded View, Section View) has no tool to take in hand: its row opens in a popover
   // under the button pressed, or under the ribbon when it is run from a group's menu or the command search.
   const ribbonRef = useRef(null);
   const [effect, setEffect] = useState(null);
-  const toolItem = tool => ({ id: tool.id, label: LABELS[tool.id] || tool.label, icon: tool.ribbonIcon ?? tool.icon, active: tool.active === true,
-    disabled: tool.disabled, description: tool.description, menu: tool.menu,
+  const toolItem = tool => ({ id: tool.id, label: t(LABELS[tool.id] || tool.label), icon: tool.ribbonIcon ?? tool.icon, active: tool.active === true,
+    disabled: tool.disabled, description: t(tool.description), menu: tool.menu,
     onClick: tool.popover
       ? event => setEffect({ id: tool.id, anchor: { current: event?.currentTarget instanceof Element ? event.currentTarget : ribbonRef.current } })
       : () => tool.onSelect() });
@@ -376,17 +394,17 @@ export default function EditRibbon({ tools, edit, onCommand = id => edit.open(id
   // In a narrow panel the tabs scroll sideways rather than being cut off by the ribbon's edge.
   const tabRow = (list, active, onPick, end) => <div data-cad-ribbon-tabs="" className="flex h-control shrink-0 items-center gap-step border-b border-border px-pad">
     <div className="flex shrink-0 items-center gap-step pr-2">
-      <ToolbarButton label="Undo" className="hover:bg-cad-ws-hover" disabled={!edit.canUndo} onClick={() => void edit.undo()}><UndoIcon className="size-4" /></ToolbarButton>
-      <ToolbarButton label="Redo" className="hover:bg-cad-ws-hover" disabled={!edit.canRedo} onClick={() => void edit.redo()}><RedoIcon className="size-4" /></ToolbarButton>
+      <ToolbarButton label={t("Undo")} className="hover:bg-cad-ws-hover" disabled={!edit.canUndo} onClick={() => void edit.undo()}><UndoIcon className="size-4" /></ToolbarButton>
+      <ToolbarButton label={t("Redo")} className="hover:bg-cad-ws-hover" disabled={!edit.canRedo} onClick={() => void edit.redo()}><RedoIcon className="size-4" /></ToolbarButton>
     </div>
-    <div role="tablist" aria-label="Ribbon tabs" className="flex h-full min-w-0 shrink items-stretch gap-step overflow-x-auto [scrollbar-width:none]">
+    <div role="tablist" aria-label={t("Ribbon tabs")} className="flex h-full min-w-0 shrink items-stretch gap-step overflow-x-auto [scrollbar-width:none]">
       {list.map(each => <button key={each.id} type="button" role="tab" aria-selected={each.id === active}
         className={cn(TAB_CLASS, each.id === active && "border-info font-medium text-foreground")}
-        onClick={() => onPick(each.id)}>{each.title}</button>)}
+        onClick={() => onPick(each.id)}>{t(each.title)}</button>)}
     </div>
     <div className="ml-auto flex min-w-0 shrink items-center gap-2 overflow-hidden pl-2">
       {/* The command search, as NX's Command Finder is: an icon, S its key (its tooltip says so). */}
-      <ToolbarButton label="Search commands" shortcut="S" data-cad-command-finder="" aria-haspopup="dialog" aria-expanded={finding}
+      <ToolbarButton label={t("Search commands")} shortcut="S" data-cad-command-finder="" aria-haspopup="dialog" aria-expanded={finding}
         className={TAB_ROW_BUTTON_CLASS} onClick={() => setFinding(true)}><Search className="size-4" /></ToolbarButton>
       {view?.status || null}
       {/* Where the part stands, one quiet group behind a thin rule. */}
@@ -397,12 +415,12 @@ export default function EditRibbon({ tools, edit, onCommand = id => edit.open(id
   const ribbon = (label, groups, end, { tabs, active, onPick, key = label, sketching = false, finds }) => <>
     <div ref={ribbonRef} data-cad-ribbon="" data-cad-sketch-ribbon={sketching ? "" : undefined}
       aria-busy={busy ? true : undefined}
-      className="relative flex min-h-0 shrink-0 flex-col overflow-hidden border-b border-border bg-cad-ws-panel" role="toolbar" aria-label={label}>
+      className="relative flex min-h-0 shrink-0 flex-col overflow-hidden border-b border-border bg-cad-ws-panel" role="toolbar" aria-label={t(label)}>
       {tabRow(tabs, active, onPick, end)}
       <div className="flex min-h-0 items-stretch overflow-hidden">
         <RibbonGroups key={key} groups={groups} />
       </div>
-      {busy ? <Progress value={busy.progress} className="absolute inset-x-0 bottom-0" aria-label={busy.text} /> : null}
+      {busy ? <Progress value={busy.progress} className="absolute inset-x-0 bottom-0" aria-label={t(busy.text)} /> : null}
     </div>
     {finding ? <CommandSearchBox items={finds()} sketching={sketching} onClose={() => setFinding(false)} /> : null}
     {effectTool?.popover ? effectTool.popover({ anchor: effect.anchor, open: true, onOpenChange: open => { if (!open) setEffect(null); } }) : null}
@@ -428,7 +446,7 @@ export default function EditRibbon({ tools, edit, onCommand = id => edit.open(id
         edit.setSketchTool(active ? null : each.id);
       };
       const key = sketchKey(each.id);
-      return { id: each.id, label: each.label, hint: key ? `${each.label} (${key})` : undefined, icon: <Icon />,
+      return { id: each.id, label: t(each.label), hint: key ? `${t(each.label)} (${key})` : undefined, icon: <Icon />,
         active, disabled: !sketch.state || edit.saving, onClick };
     };
     // A tool, or a family's button (the tool in hand of it, else the one last picked of it) with its flyout.
@@ -450,31 +468,31 @@ export default function EditRibbon({ tools, edit, onCommand = id => edit.open(id
       : edit.setConstruction(!edit.construction));
     // The features to make of the sketch, as NX names them; each finishes the sketch first, and subtracts by its Boolean in its dialog.
     const features = EDIT_COMMANDS.filter(command => command.sketch || command.sketches);
-    const featureItem = command => ({ id: command.id, label: nxCommand(command), icon: commandIcon(command.id), disabled: edit.saving || !sketch.state,
+    const featureItem = command => ({ id: command.id, label: t(nxCommand(command)), icon: commandIcon(command.id), disabled: edit.saving || !sketch.state,
       onClick: async () => { const reply = await edit.exitSketch(); if (reply?.ok) onCommand(command.id); } });
     const isSubtract = command => booleanOf(command.id)?.value === "subtract";
     const groups = [
       // Smart Dimension beside Exit Sketch, where SolidWorks' Sketch tab has it: in the first group, never folded away.
-      { title: "Sketch", items: [
-        { id: "exit", label: "Exit Sketch", icon: <ExitSketchIcon />, disabled: edit.saving, onClick: () => void edit.exitSketch() },
+      { title: t("Sketch"), items: [
+        { id: "exit", label: t("Exit Sketch"), icon: <ExitSketchIcon />, disabled: edit.saving, onClick: () => void edit.exitSketch() },
         sketchItem(tool("dimension")),
-        { id: "normal", label: "Normal To", icon: <NormalToIcon />, onClick: edit.lookNormalTo },
+        { id: "normal", label: t("Normal To"), icon: <NormalToIcon />, onClick: edit.lookNormalTo },
       ] },
-      { title: "Curve", items: SKETCH_ENTITIES.map(id => familyItem(id)) },
-      { title: "Edit Curve", items: SKETCH_MODIFY.map(id => familyItem(id)) },
-      { title: "Constraints", items: [
-        { id: "construction", label: "Construction Geometry", hint: "Construction Geometry (X)", icon: <ConstructionIcon />,
+      { title: t("Curve"), items: SKETCH_ENTITIES.map(id => familyItem(id)) },
+      { title: t("Edit Curve"), items: SKETCH_MODIFY.map(id => familyItem(id)) },
+      { title: t("Constraints"), items: [
+        { id: "construction", label: t("Construction Geometry"), hint: t("Construction Geometry (X)"), icon: <ConstructionIcon />,
           active: chosen.length ? allConstruction : edit.construction,
           disabled: !sketch.state || edit.saving,
-          description: chosen.length ? "Makes the selected entities construction geometry, or no longer" : "Draws what comes next as construction geometry",
+          description: chosen.length ? t("Makes the selected entities construction geometry, or no longer") : t("Draws what comes next as construction geometry"),
           run: toggleConstruction, onClick: toggleConstruction },
       ] },
       // Each subtracts by its Boolean in its dialog, so the toolbar has the Subtract of each in its unite command's.
-      { title: "Feature", items: features.filter(command => !isSubtract(command)).map(featureItem) },
+      { title: t("Feature"), items: features.filter(command => !isSubtract(command)).map(featureItem) },
     ];
     return ribbon("Sketch", groups, <>
-      {statusLine(edit.saving ? "Solving" : `Editing ${sketch.name}`)}
-      <span className={cn("shrink-0 text-tiny", STATUS_CLASSES[sketchStatus] || "text-destructive")}>{sketchStatus}</span>
+      {statusLine(edit.saving ? t("Solving") : t("Editing {name}", { name: t.zh && sketch.created ? featureTitle(sketch.name) : sketch.name }))}
+      <span className={cn("shrink-0 text-tiny", STATUS_CLASSES[sketchStatus] || "text-destructive")}>{t(sketchStatus)}</span>
     </>, { sketching: true, tabs: workspaceTabs({ sketching: true }), active: "sketch", onPick: () => {},
       finds: () => searchable(groups, features.filter(isSubtract).map(featureItem)) });
   }
@@ -484,15 +502,15 @@ export default function EditRibbon({ tools, edit, onCommand = id => edit.open(id
     const other = booleanOf(command.id)?.other;
     const open = edit.command === command.id || (edit.command === other && !ON_THE_RIBBON.has(other));
     // The search opens it as `onCommand` does, and not again one already open: an open Extrude is turned to its Subtract, not closed.
-    return { id: command.id, label: nxCommand(command), icon: commandIcon(command.id), active: open, disabled: modelingOff,
+    return { id: command.id, label: t(nxCommand(command)), icon: commandIcon(command.id), active: open, disabled: modelingOff,
       description: placingWords, run: () => { if (edit.command !== command.id) onCommand(command.id); },
       onClick: () => (open ? edit.close() : onCommand(command.id)) };
   };
   // Sketch, or Edit Sketch on the one selected: a new sketch waits for its plane, and a press again gives it up.
-  const sketchCommand = { id: "sketch", label: sketchLabel, icon: <SketchIcon />, active: edit.picking, disabled: modelingOff,
+  const sketchCommand = { id: "sketch", label: t(sketchLabel), icon: <SketchIcon />, active: edit.picking, disabled: modelingOff,
     description: placingWords, onClick: () => (edit.picking ? edit.stopPicking() : onSketch()) };
   // A panel the ribbon opens beside the tree (Measure Bodies, Draft Analysis...), and closes again.
-  const panelItem = (id, label, icon, what, disabled = edit.status !== "ready") => ({ id, label, icon, active: edit.inspecting === what, disabled,
+  const panelItem = (id, label, icon, what, disabled = edit.status !== "ready") => ({ id, label: t(label), icon, active: edit.inspecting === what, disabled,
     onClick: () => (edit.inspecting === what ? edit.stopInspecting() : edit.inspect(what)) });
   const viewerTool = id => (byId.has(id) ? [toolItem(byId.get(id))] : []);
   // What a SOLID_GROUPS item is, drawn: the Sketch command or a modeling command.
@@ -504,8 +522,8 @@ export default function EditRibbon({ tools, edit, onCommand = id => edit.open(id
     const id = customCommandId(declared.function);
     const open = edit.command === id;
     return { id, label: declared.name, icon: <FeatureIcon kind={declared.name} />, active: open, disabled: modelingOff,
-      section: declared.standard ? "Standard" : "This project",
-      description: declared.doc || `A custom feature, declared in ${declared.file}.`,
+      section: declared.standard ? t("Standard") : t("This project"),
+      description: declared.doc || t("A custom feature, declared in {file}.", { file: declared.file }),
       run: () => { if (!open) edit.open(id); }, onClick: () => (open ? edit.close() : edit.open(id)) };
   });
   // One button for them all, so they never crowd the toolbar: a SolidWorks flyout, its button the feature open or
@@ -515,16 +533,16 @@ export default function EditRibbon({ tools, edit, onCommand = id => edit.open(id
     menu: <FamilyMenu label="Custom" noun="features" items={customItems}
       onPick={each => setLastOfFamily(current => ({ ...current, custom: each }))} /> } : null;
   const drawing = placing ? [] : state?.drawing ? [panelItem("drawing", "Drawing", <DrawingIcon />, "drawing")]
-    : [{ id: "make-drawing", label: "Make Drawing", icon: <DrawingIcon />, disabled: edit.status !== "ready" || edit.saving,
+    : [{ id: "make-drawing", label: t("Make Drawing"), icon: <DrawingIcon />, disabled: edit.status !== "ready" || edit.saving,
       onClick: async () => { const reply = await edit.drawing({ make: true }); if (reply?.ok) edit.inspect("drawing"); } }];
   // An assembly: it places its parts (Assembly Constraints), or the view has parts to separate (Exploded Views).
   const tabs = workspaceTabs({ assembly: placing, drawing: drawing.length > 0 });
   const front = tabs.find(each => each.id === tab) || tabs[0];
   // Solid's groups (`SOLID_GROUPS`) show their most-used commands as buttons; the other tabs' groups are small
   // enough to show every one (`whole`). Every group's title is its menu all the same.
-  const whole = (title, items) => ({ title, items, shown: items.length });
+  const whole = (title, items) => ({ title: t(title), items, shown: items.length });
   const groupsOf = {
-    solid: () => [...SOLID_GROUPS.map(group => ({ title: group.title, items: group.items.flatMap(solidItems), shown: group.shown, end: group.end })),
+    solid: () => [...SOLID_GROUPS.map(group => ({ title: t(group.title), items: group.items.flatMap(solidItems), shown: group.shown, end: group.end })),
       ...(customFlyout ? [whole("Custom", [customFlyout])] : [])],
     sketch: () => [whole("Direct Sketch", [sketchCommand])],
     // Evaluate: what measures and checks the part, how it is seen, and the part's named sizes.
@@ -535,9 +553,9 @@ export default function EditRibbon({ tools, edit, onCommand = id => edit.open(id
         panelItem("interference", "Interference Detection", <InterferenceIcon />, "interference"),
         ...(placing ? [] : [panelItem("compare", "Compare", <CompareIcon />, "compare")])]),
       whole("Display", [
-        { id: "normal-to", label: "Normal To", icon: <NormalToIcon />,
-          disabled: !onNormalTo, hint: "Orient View: look straight at the face or plane selected",
-          description: onNormalTo ? undefined : "Select a flat face, or a plane in the design tree, to look straight at it.",
+        { id: "normal-to", label: t("Normal To"), icon: <NormalToIcon />,
+          disabled: !onNormalTo, hint: t("Orient View: look straight at the face or plane selected"),
+          description: onNormalTo ? undefined : t("Select a flat face, or a plane in the design tree, to look straight at it."),
           onClick: () => onNormalTo?.() },
         ...(placing ? [] : [panelItem("appearance", "Appearance", <AppearanceIcon />, "appearance")])]),
       whole("Equations", [panelItem("expressions", "Equations", <ExpressionsIcon />, "expressions", false)]),
@@ -552,7 +570,7 @@ export default function EditRibbon({ tools, edit, onCommand = id => edit.open(id
   };
   return ribbon("Design", groupsOf[front.id]().filter(group => group.items.length), <>
     {statusLine(status, Boolean(state?.building?.error))}
-    {state?.units ? <span className="min-w-0 truncate text-xs text-muted-foreground" title={unitWord(state.units)}>{unitWord(state.units)}</span> : null}
+    {state?.units ? <span className="min-w-0 truncate text-xs text-muted-foreground" title={t(unitWord(state.units))}>{t(unitWord(state.units))}</span> : null}
   </>, { tabs, active: front.id, onPick: setTab, key: `Design:${front.id}`,
     // Every tab's items, not the one in front; a command's Subtract is the Boolean of the unite command's dialog. An
     // assembly has no Features or Sketch tab, but its search finds their commands all the same, dimmed, saying to

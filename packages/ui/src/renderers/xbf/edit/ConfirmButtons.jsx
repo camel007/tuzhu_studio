@@ -1,5 +1,6 @@
 import { TooltipHint } from "@cad/ui/primitives/tooltip";
 import { cn } from "@cad/ui/utils";
+import { useCadText } from "./i18n/useCadText.js";
 
 const BUTTON_CLASS = "flex h-control min-w-14 items-center justify-center rounded-md border px-2.5 text-xs transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/45 disabled:pointer-events-none disabled:opacity-50";
 const PRIMARY_CLASS = "border-primary bg-primary text-primary-foreground hover:bg-primary/90";
@@ -17,6 +18,7 @@ const SECONDARY_CLASS = "border-border bg-background text-foreground hover:bg-ac
  */
 export function ConfirmButtons({ onOk = null, onApply = null, onCancel, okLabel = "OK", cancelLabel = "Cancel", okDisabled = false,
   okReason = "", busy = false, className }) {
+  const t = useCadText();
   const waits = okDisabled || busy;
   const button = (label, onClick, primary, disabled, reason = "") => <TooltipHint key={label} content={reason || label}>
     <span className="inline-flex">
@@ -25,8 +27,8 @@ export function ConfirmButtons({ onOk = null, onApply = null, onCancel, okLabel 
     </span>
   </TooltipHint>;
   return <div className={cn("flex items-center justify-end gap-1.5", className)} data-cad-confirm="">
-    {onOk ? button(okLabel, onOk, true, waits, okReason) : null}
-    {onApply ? button("Apply", onApply, false, waits, okReason) : null}
-    {button(cancelLabel, onCancel, false, busy)}
+    {onOk ? button(t(okLabel), onOk, true, waits, t(okReason)) : null}
+    {onApply ? button(t("Apply"), onApply, false, waits, t(okReason)) : null}
+    {button(t(cancelLabel), onCancel, false, busy)}
   </div>;
 }

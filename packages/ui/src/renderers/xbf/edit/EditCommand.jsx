@@ -52,6 +52,8 @@ import { sketchGeometry } from "./sketchMode.js";
 import { isEdgeItem, isFaceItem } from "./selectors.js";
 import { WORKSPACE_PRESS_CLASS } from "../../../lib/workspaceSurface.js";
 import { EDIT_TEXT_CLASSES } from "./editText.js";
+import { useCadText } from "./i18n/useCadText.js";
+import { featureTitle } from "./i18n/ribbon.js";
 // An extrude's end conditions, as SolidWorks' Direction 1 names them and in its order; a cut can go through all.
 // The end conditions as SolidWorks names them.
 const END = Object.freeze({ blind: "Blind", through: "Through All", next: "Up To Next", vertex: "Up To Vertex", surface: "Up To Surface",
@@ -105,18 +107,58 @@ const THIN_SIDES = Object.freeze([{ value: "inside", label: "Inside" }, { value:
 // come together are asked for once.
 const PREVIEW_WAIT_MS = 250;
 
+// Format presentation data only. The original items and their selectors go to commandRequest.
+function stepWords(t, steps) {
+  if (!t.zh) return chooseLine(steps);
+  const at = steps.findIndex(step => !step.done);
+  return at < 0 ? null : t("{step} of {total}: Select {input}", { step: at + 1, total: steps.length, input: t(steps[at].input) });
+}
+
+function blockedWords(t, message, sketch, sketchName) {
+  if (!t.zh || !message || !sketch?.title) return t(message);
+  if (message === "Draw a centerline in " + sketch.title + " to revolve about.") {
+    return t("Draw a centerline in {name} to revolve about.", { name: sketchName(sketch) });
+  }
+  return message.startsWith(sketch.title + " isn't an editable sketch yet.")
+    ? t("{name}" + message.slice(sketch.title.length), { name: sketchName(sketch) }) : t(message);
+}
+
+// An unrecognized selector is displayed verbatim, even when it happens to be a UI word.
+function pickLabel(t, item) {
+  const label = selectionLabel(item);
+  return label === item.selector ? label : t(label);
+}
+
+// Existing references come from cad.edit.commands. A named profile or path is kept verbatim.
+function keptWords(t, text) {
+  if (!t.zh || !text) return text;
+  const count = /^(\d+) (faces?|edges?)( open)?$/.exec(text);
+  if (count) return t(count[3] ? "{count} faces open" : count[2].startsWith("edge") ? "{count} edges" : "{count} faces", { count: count[1] });
+  const holes = /^(\d+) holes on 1 face$/.exec(text);
+  if (holes) return t("{count} holes on 1 face", { count: holes[1] });
+  const helper = /^Made in (\w+)\(\), as written(?:\. A new Depth changes (\d+) other features? too)?$/.exec(text);
+  if (helper) return t("Made in {name}(), as written", { name: helper[1] })
+    + (helper[2] ? "。" + t("A new Depth changes {count} other features too", { count: helper[2] }) : "");
+  const sweep = /^(.+) along (.+)$/.exec(text);
+  if (sweep) return t("{name} along {path}", { name: sweep[1], path: sweep[2] });
+  if (text.startsWith("through ")) return t("through {profiles}", { profiles: text.slice(8) });
+  const plane = /^the (Top|Front|Right) Plane$/.exec(text);
+  return plane ? t(plane[1] + " Plane") : t(text);
+}
+
 /**
  * Hole Wizard's other positions, as its Positions tab lists the points it drills at: each hole's
  * place from the face's center, typed over, and an X to take it out.
  */
 function OtherHoles({ places, axes, units, disabled, onChange, onRemove }) {
+  const t = useCadText();
   return places.map((place, index) => {
-    const name = `Hole ${index + 2}`;
+    const name = t("Hole {index}", { index: index + 2 });
     return <FileSheetControlRow key={index} label={name} trailing={<span className="flex shrink-0 items-center gap-1">
       {axes.map(axis => <FileSheetValueInput key={axis} value={place[axis] ?? "0"} ariaLabel={`${name} ${axis.toUpperCase()}`} disabled={disabled}
         className="w-14" onValueCommit={draft => onChange(index, axis, String(draft).trim())} />)}
       <span className="w-6 text-tiny text-muted-foreground">{units}</span>
-      <button type="button" aria-label={`Remove ${name}`} disabled={disabled}
+      <button type="button" aria-label={t("Remove {name}", { name })} disabled={disabled}
         className={`flex size-4 shrink-0 items-center justify-center rounded text-muted-foreground hover:bg-accent/50 hover:text-foreground ${WORKSPACE_PRESS_CLASS}`}
         onClick={() => onRemove(index)}><X className="size-3" aria-hidden="true" /></button>
     </span>} />;
@@ -125,9 +167,10 @@ function OtherHoles({ places, axes, units, disabled, onChange, onRemove }) {
 
 /** A number the command takes, typed over as the design tree's are, with its unit. */
 function NumberRow({ label, value, unit = "", disabled, onChange }) {
+  const t = useCadText();
   return <FileSheetControlRow label={label} trailing={<span className="flex shrink-0 items-center gap-1">
     <FileSheetValueInput value={value} ariaLabel={label} disabled={disabled} onValueCommit={draft => onChange(String(draft).trim())} />
-    <span className="min-w-4 text-tiny text-muted-foreground">{UNIT_MARKS[unit] || unit}</span>
+    <span className="min-w-4 text-tiny text-muted-foreground">{UNIT_MARKS[unit] || t(unit)}</span>
   </span>} />;
 }
 
@@ -137,18 +180,19 @@ function NumberRow({ label, value, unit = "", disabled, onChange }) {
  * empty, it waits in that blue for a pick and says how to pick.
  */
 export function SelectionBox({ items, prompt, more = 0, onClear = null, clearLabel = "Clear" }) {
+  const t = useCadText();
   if (!items.length) {
     return <p role="status" className="mx-2 mb-1 rounded-md border border-dashed border-cad-picked/70 bg-cad-picked/5 px-2 py-1.5 text-tiny leading-4 text-foreground">
-      {prompt}</p>;
+      {t(prompt)}</p>;
   }
-  return <ul aria-label="Selected" className="mx-2 mb-1 flex flex-col rounded-md border border-cad-picked/60 px-2 py-1 text-tiny leading-5 text-foreground">
+  return <ul aria-label={t("Selected")} className="mx-2 mb-1 flex flex-col rounded-md border border-cad-picked/60 px-2 py-1 text-tiny leading-5 text-foreground">
     {items.map(item => <li key={item.key} className="flex min-w-0 items-center gap-1.5">
       <span className="size-2 shrink-0 rounded-full bg-cad-picked" aria-hidden="true" />
       <span className="min-w-0 flex-1 truncate">{item.label}</span>
-      {onClear ? <button type="button" aria-label={`${clearLabel} ${item.label}`} className={`flex size-4 shrink-0 items-center justify-center rounded text-muted-foreground hover:bg-accent/50 hover:text-foreground ${WORKSPACE_PRESS_CLASS}`}
+      {onClear ? <button type="button" aria-label={`${t(clearLabel)} ${item.label}`} className={`flex size-4 shrink-0 items-center justify-center rounded text-muted-foreground hover:bg-accent/50 hover:text-foreground ${WORKSPACE_PRESS_CLASS}`}
         onClick={() => onClear(item)}><X className="size-3" aria-hidden="true" /></button> : null}
     </li>)}
-    {more > 0 ? <li className="pl-3.5 text-muted-foreground">{`and ${more} more`}</li> : null}
+    {more > 0 ? <li className="pl-3.5 text-muted-foreground">{t("and {count} more", { count: more })}</li> : null}
   </ul>;
 }
 
@@ -157,15 +201,17 @@ export function SelectionBox({ items, prompt, more = 0, onClear = null, clearLab
  * them; with `onRemove`, each taken out by its X (given its selector), as a click on it does.
  */
 export function SelectionList({ items, prompt, onRemove = null }) {
+  const t = useCadText();
   const shown = items.slice(0, LISTED);
-  return <SelectionBox items={shown.map(item => ({ key: item.selector, label: selectionLabel(item) }))} prompt={prompt}
+  return <SelectionBox items={shown.map(item => ({ key: item.selector, label: pickLabel(t, item) }))} prompt={prompt}
     more={items.length - shown.length} onClear={onRemove ? item => onRemove(item.key) : null} clearLabel="Remove" />;
 }
 
 /** What a preview draws, by its colour: amber for material added, red for material taken away. */
 function PreviewKey({ added, removed }) {
+  const t = useCadText();
   const swatch = (tone, text) => <span className="flex items-center gap-1.5">
-    <span className={`size-2 shrink-0 rounded-sm ${tone}`} aria-hidden="true" />{text}</span>;
+    <span className={`size-2 shrink-0 rounded-sm ${tone}`} aria-hidden="true" />{t(text)}</span>;
   return <p className={`${EDIT_TEXT_CLASSES} flex flex-col gap-0.5 pb-1`}>
     {added ? swatch("bg-cad-solid", "Material it adds") : null}
     {removed ? swatch("bg-cad-cut", "Material it takes away") : null}
@@ -174,9 +220,10 @@ function PreviewKey({ added, removed }) {
 
 /** What a reopened feature acts on, kept as it is: "4 edges", with how to pick others. */
 function KeptList({ text, hint }) {
+  const t = useCadText();
   return <>
-    <SelectionBox items={[{ key: "kept", label: text }]} prompt="" />
-    <p className={`${EDIT_TEXT_CLASSES} pb-1`}>{hint}</p>
+    <SelectionBox items={[{ key: "kept", label: keptWords(t, text) }]} prompt="" />
+    <p className={`${EDIT_TEXT_CLASSES} pb-1`}>{t(hint)}</p>
   </>;
 }
 
@@ -209,6 +256,7 @@ function KeptList({ text, hint }) {
  *   onDeselect?: ((referenceId: string) => void) | null }} props
  */
 export default function EditCommand({ edit, names, references, tree = null, onDeselect = null }) {
+  const t = useCadText();
   const command = editCommand(edit.command);
   const units = edit.state?.units || "mm";
   const editing = edit.editing?.command === edit.command ? edit.editing : null;
@@ -492,19 +540,34 @@ export default function EditCommand({ edit, names, references, tree = null, onDe
   const pickedFace = references.find(reference => reference?.selectorType === "face")?.pickData?.normal;
   const offsets = command.id !== "hole" ? [] : editing && !repicked ? editing.axes || [] : faceOffsetAxes(pickedFace);
   // Its name as NX's ribbon has it, a reopened feature's too (Extrude, Edge Blend).
-  const title = nxCommand(command);
+  const title = t(nxCommand(command));
+  const options = choices => !t.zh ? choices : choices.map(choice => {
+    // The same English word has a different meaning in each control.
+    const word = choice.label === "Close" ? "Close fit" : choice.label === "Hole" ? "Simple hole"
+      : choice.label === "Blind" && revolving ? "Blind angle" : choice.label;
+    return { ...choice, label: t(word) };
+  });
+  const planeName = name => ORIGIN_PLANE_NAMES.has(name) ? t(name + " Plane") : t("{name} Plane", { name });
+  const declared = id => tree?.assembly ? edit.state?.components?.flatMap(part => part.features || []).find(row => row.key === id)
+    : edit.state?.features?.find(row => row.key === id);
+  const planeLabel = ref => !ref || !t.zh || declared(ref.id)?.named ? ref?.label : featureTitle(ref.label);
+  const sketchName = item => !t.zh || item.constrained || item.name || declared(item.id?.replace?.(/^sketch:/, ""))?.sketch?.name
+    ? item.title : featureTitle(item.title);
+  const reason = blockedWords(t, blocked, sketch || picked.find(item => item && !item.constrained), sketchName);
+  const copyTitle = names?.[featureIndex]?.title;
+  const copyName = t.zh && !declared(rows[featureIndex]?.key)?.named ? featureTitle(copyTitle) : copyTitle;
   // What a reopened feature acts on stays as it is until others are picked, on the body before it.
   const keptHint = command.id === "hole" ? "Click its face on the model to add a hole there."
     : `Select ${command.picks === "edges" ? "edges" : "faces"} on the model to pick others.`;
 
   const confirm = { onOk: ok, onApply: editing ? null : () => void apply(), onCancel: edit.close, okDisabled: Boolean(blocked) || disabled,
-    okReason: blocked || "", busy: edit.saving };
-  const sketchLabel = sketch ? (sketch.plane && sketch.plane !== "Plane" ? `${sketch.title}, ${sketch.plane} Plane` : sketch.title) : "";
+    okReason: reason || "", busy: edit.saving };
+  const sketchLabel = sketch ? (sketch.plane && sketch.plane !== "Plane" ? t("{name}, {plane}", { name: sketchName(sketch), plane: planeName(sketch.plane) }) : sketchName(sketch)) : "";
   // Choose: the pick still wanted, or, with each made, the preview to look at before OK. A reopened
   // feature keeps what it acts on, and an extrude its end while the end condition is its own.
   // A reopened draft keeps its faces until others are picked, whatever becomes of its neutral plane.
   const kept = Boolean(editing) && (command.sketch || takes ? editing.values?.end === values.end : drafting || !repicked);
-  const step = chooseLine(chooseSteps(command.id, { listed, sketch, values, ending, kept, sketches: picked, profile: asWritten }));
+  const step = stepWords(t, chooseSteps(command.id, { listed, sketch, values, ending, kept, sketches: picked, profile: asWritten }));
   const next = step || (blocked ? "" : previewOn ? "Review the preview, then press OK." : "Press OK to make it.");
   // A pick listed, taken out by its X as a click on it on the model takes it out.
   const removePick = onDeselect ? selector => {
@@ -518,7 +581,7 @@ export default function EditCommand({ edit, names, references, tree = null, onDe
     setPicked(current => (takes === "many" ? current.filter(each => !gone(each)) : current.map(each => (gone(each) ? null : each))));
     if (selectedSketch && `${selectedSketch.file}:${selectedSketch.line}` === item.key) edit.select(null);
   };
-  const sketchItem = (each, prefix = "") => ({ key: `${each.file}:${each.line}`, label: `${prefix}${each.title}` });
+  const sketchItem = (each, prefix = "") => ({ key: `${each.file}:${each.line}`, label: `${prefix}${sketchName(each)}` });
 
   return <div role="dialog" aria-label={title} data-cad-edit-command={command.id} className="flex shrink-0 flex-col"
     onKeyDown={event => {
@@ -530,101 +593,101 @@ export default function EditCommand({ edit, names, references, tree = null, onDe
       <Icon className="size-5 shrink-0" aria-hidden="true" />
       <h2 className="min-w-0 flex-1 truncate text-xs font-normal leading-4 text-foreground">{title}</h2>
       {/* OK, Apply and Cancel are at the dialog's foot, as NX has them; its title row closes it. */}
-      <button type="button" aria-label="Close" title="Close" disabled={edit.saving} onClick={edit.close}
+      <button type="button" aria-label={t("Close")} title={t("Close")} disabled={edit.saving} onClick={edit.close}
         className="flex size-6 shrink-0 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-accent/50 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/45 disabled:opacity-50 [&_svg]:size-3.5">
         <X aria-hidden="true" />
       </button>
     </div>
     {next ? <p role="status" data-cad-choose-step="" className="flex items-center gap-1.5 border-b border-border px-2 py-1.5 text-tiny leading-4 text-foreground">
       <span className={`size-2 shrink-0 rounded-full ${step ? "bg-cad-picked" : "bg-muted-foreground/50"}`} aria-hidden="true" />
-      <span className="min-w-0 flex-1">{next}</span>
+      <span className="min-w-0 flex-1">{t(next)}</span>
     </p> : null}
     {/* A draft's neutral plane first, as SolidWorks' Draft asks for it, with Reverse direction
         beside it: the plane the faces keep their size at, and the way the part narrows from it. */}
-    {drafting ? <FileSheetSettingsSection title="Neutral Plane" sectionId="edit-command-neutral">
-      <SelectionBox items={values.neutral ? [{ key: "neutral", label: ORIGIN_PLANE_NAMES.has(values.neutral) ? `${values.neutral} Plane`
-        : namedPlane(values.neutral)?.label || (neutralFace ? selectionLabel(neutralFace.item) : "Its face, as written") }] : []}
+    {drafting ? <FileSheetSettingsSection title={t("Neutral Plane")} sectionId="edit-command-neutral">
+      <SelectionBox items={values.neutral ? [{ key: "neutral", label: ORIGIN_PLANE_NAMES.has(values.neutral) ? planeName(values.neutral)
+        : planeLabel(namedPlane(values.neutral)) || (neutralFace ? pickLabel(t, neutralFace.item) : t("Its face, as written")) }] : []}
         prompt="Select a flat face on the model, or a plane in the design tree." onClear={clearNeutral} clearLabel="Clear" />
-      {neutralNote ? <p className={`${EDIT_TEXT_CLASSES} pb-1`} aria-live="polite">{neutralNote}</p> : null}
-      <FileSheetCheckboxRow label="Reverse direction" checked={Boolean(values.reverse)} disabled={disabled || !values.neutral}
+      {neutralNote ? <p className={`${EDIT_TEXT_CLASSES} pb-1`} aria-live="polite">{t(neutralNote)}</p> : null}
+      <FileSheetCheckboxRow label={t("Reverse direction")} checked={Boolean(values.reverse)} disabled={disabled || !values.neutral}
         onCheckedChange={set("reverse")} />
     </FileSheetSettingsSection> : null}
     {/* Plane's First Reference, as SolidWorks' Plane asks for it: a flat face picked on the model, or
         an origin plane picked in the design tree; then how far it is offset, and which way. */}
-    {planing && planeKind !== "offset" ? <FileSheetSettingsSection title={planeKind === "mid" ? "Mid Plane" : "Normal to Curve"} sectionId="edit-command-reference">
+    {planing && planeKind !== "offset" ? <FileSheetSettingsSection title={t(planeKind === "mid" ? (t.zh ? "Mid reference plane" : "Mid Plane") : "Normal to Curve")} sectionId="edit-command-reference">
       {planeRefs.length ? <SelectionList items={planeRefs} prompt="" onRemove={removePick} />
         : <KeptList text={editing?.keeps || ""} hint="Pick faces or an edge on the model to place it again." />}
       {planeKind === "mid"
-        ? <p className={`${EDIT_TEXT_CLASSES} pb-1`}>Midway between the two faces, and kept there as the part changes.</p>
-        : <FileSheetSelectRow label="At" value={values.end === "end" ? "end" : "start"} options={CURVE_ENDS} onValueChange={set("end")} />}
+        ? <p className={`${EDIT_TEXT_CLASSES} pb-1`}>{t("Midway between the two faces, and kept there as the part changes.")}</p>
+        : <FileSheetSelectRow label={t("At")} value={values.end === "end" ? "end" : "start"} options={options(CURVE_ENDS)} onValueChange={set("end")} />}
     </FileSheetSettingsSection> : null}
-    {planing && planeKind === "offset" ? <FileSheetSettingsSection title="First Reference" sectionId="edit-command-reference">
+    {planing && planeKind === "offset" ? <FileSheetSettingsSection title={t("First Reference")} sectionId="edit-command-reference">
       {faces.length ? <SelectionList items={faces} prompt="" onRemove={removePick} />
-        : <SelectionBox items={values.reference ? [{ key: "reference", label: namedPlane(values.reference)?.label || `${values.reference} Plane` }]
-          : editing && editing.values?.reference === "face" ? [{ key: "reference", label: "Its face, as written" }] : []}
+        : <SelectionBox items={values.reference ? [{ key: "reference", label: planeLabel(namedPlane(values.reference)) || planeName(values.reference) }]
+          : editing && editing.values?.reference === "face" ? [{ key: "reference", label: t("Its face, as written") }] : []}
           prompt={command.prompt} />}
-      <NumberRow label="Offset distance" value={values.distance} unit={units} disabled={disabled} onChange={set("distance")} />
-      <FileSheetCheckboxRow label="Flip offset" checked={Boolean(values.flip)} disabled={disabled} onCheckedChange={set("flip")} />
+      <NumberRow label={t("Offset distance")} value={values.distance} unit={units} disabled={disabled} onChange={set("distance")} />
+      <FileSheetCheckboxRow label={t("Flip offset")} checked={Boolean(values.flip)} disabled={disabled} onCheckedChange={set("flip")} />
       {/* At angle, as SolidWorks' Plane turns one: about its own X or Y axis, through its origin. */}
-      <NumberRow label="Angle" value={values.angle ?? "0"} unit="deg" disabled={disabled} onChange={set("angle")} />
-      {Number(values.angle) ? <FileSheetSelectRow label="About" value={values.about === "y" ? "y" : "x"} options={TURN_AXES}
+      <NumberRow label={t("Angle")} value={values.angle ?? "0"} unit="deg" disabled={disabled} onChange={set("angle")} />
+      {Number(values.angle) ? <FileSheetSelectRow label={t("About")} value={values.about === "y" ? "y" : "x"} options={options(TURN_AXES)}
         onValueChange={set("about")} /> : null}
     </FileSheetSettingsSection> : null}
     {command.picks && !(editing && command.id === "mirror") && !planing ? <FileSheetSettingsSection
-      title={command.picks === "edges" ? "Edges" : command.id === "mirror" ? "Mirror face" : drafting ? "Faces to Draft" : "Faces"}
+      title={t(command.picks === "edges" ? "Edges" : command.id === "mirror" ? "Mirror face" : drafting ? "Faces to Draft" : "Faces")}
       sectionId="edit-command-selection">
       {editing && !repicked ? <KeptList text={editing.keeps} hint={keptHint} />
         : <SelectionList items={listed} prompt={command.prompt} onRemove={removePick} />}
     </FileSheetSettingsSection> : null}
-    {command.sketch ? <FileSheetSettingsSection title="Section" sectionId="edit-command-sketch">
+    {command.sketch ? <FileSheetSettingsSection title={t("Section")} sectionId="edit-command-sketch">
       {/* The sketch it takes, picked on the model or in the design tree and shaded there; a
           reopened feature keeps its own, and one whose profile the code makes keeps that. */}
-      {asWritten ? <KeptList text={editing.keeps} hint={helped ? `Its profile and the rest of it are in ${editing.helper.function}(): only its Depth changes here.`
+      {asWritten ? <KeptList text={editing.keeps} hint={helped ? t("Its profile and the rest of it are in {name}(): only its Depth changes here.", { name: editing.helper.function })
         : "An extrude of a profile made in the code keeps it as written."} />
         : <SelectionBox items={sketch ? [{ key: `${sketch.file}:${sketch.line}`, label: sketchLabel }] : []}
           prompt="Select a sketch on the model or in the design tree." clearLabel="Deselect"
           onClear={editing ? null : () => edit.select(null)} />}
     </FileSheetSettingsSection> : null}
-    {copies ? <FileSheetSettingsSection title={command.id === "mirror" ? "Mirror" : "Copies"} sectionId="edit-command-copies">
-      {editing ? <FileSheetControlRow label="Of" value={sizeName(editing.keeps)} /> : <>
-        <FileSheetSelectRow label="Of" value={feature ? "feature" : "body"} onValueChange={value => setWholeBody(value === "body")}
-          options={[...(featureIndex > 0 ? [{ value: "feature", label: names[featureIndex]?.title || "Feature" }] : []), { value: "body", label: "Whole body" }]} />
-        <p className={`${EDIT_TEXT_CLASSES} pb-1`}>Pick a feature in the history to copy it.</p>
+    {copies ? <FileSheetSettingsSection title={t(command.id === "mirror" ? "Mirror" : "Copies")} sectionId="edit-command-copies">
+      {editing ? <FileSheetControlRow label={t("Of")} value={editing.keeps === "Whole body" ? t("Whole body") : sizeName(editing.keeps)} /> : <>
+        <FileSheetSelectRow label={t("Of")} value={feature ? "feature" : "body"} onValueChange={value => setWholeBody(value === "body")}
+          options={[...(featureIndex > 0 ? [{ value: "feature", label: copyName || t("Feature") }] : []), { value: "body", label: t("Whole body") }]} />
+        <p className={`${EDIT_TEXT_CLASSES} pb-1`}>{t("Pick a feature in the history to copy it.")}</p>
       </>}
     </FileSheetSettingsSection> : null}
-    {revolving ? <FileSheetSettingsSection title="Axis of Revolution" sectionId="edit-command-axis">
-      {axes.length ? <FileSheetSelectRow label="About" value={values.axis} options={axes} onValueChange={set("axis")} />
-        : <p className={`${EDIT_TEXT_CLASSES} pb-1`}>{sketch ? "Draw a centerline in the sketch to revolve about." : command.prompt}</p>}
+    {revolving ? <FileSheetSettingsSection title={t("Axis of Revolution")} sectionId="edit-command-axis">
+      {axes.length ? <FileSheetSelectRow label={t("About")} value={values.axis} options={axes.map(axis => axis.label === axis.value ? axis : { ...axis, label: t("{name}, centerline", { name: axis.value }) })} onValueChange={set("axis")} />
+        : <p className={`${EDIT_TEXT_CLASSES} pb-1`}>{t(sketch ? "Draw a centerline in the sketch to revolve about." : command.prompt)}</p>}
     </FileSheetSettingsSection> : null}
-    {takes ? <FileSheetSettingsSection title={takes === "many" ? "Profiles" : "Profile and Path"} sectionId="edit-command-sketches">
+    {takes ? <FileSheetSettingsSection title={t(takes === "many" ? "Profiles" : "Profile and Path")} sectionId="edit-command-sketches">
       {/* Each sketch it is made from, picked on the model or in the design tree and shaded there,
           in order; a reopened sweep or loft keeps its own. */}
       {editing ? <KeptList text={editing.keeps} hint="A sweep or a loft keeps the sketches it is made from." />
         : takes === "many" ? <SelectionBox items={picked.map((each, index) => sketchItem(each, `${index + 1}. `))} prompt={command.prompt}
           onClear={unpick} clearLabel="Remove" />
           : <>
-            <p className={`${EDIT_TEXT_CLASSES} pb-1`}>Profile</p>
+            <p className={`${EDIT_TEXT_CLASSES} pb-1`}>{t("Profile")}</p>
             <SelectionBox items={picked[0] ? [sketchItem(picked[0])] : []} prompt="Select the profile sketch: the closed outline it runs."
               onClear={unpick} clearLabel="Remove" />
-            <p className={`${EDIT_TEXT_CLASSES} pb-1`}>Path</p>
+            <p className={`${EDIT_TEXT_CLASSES} pb-1`}>{t("Path")}</p>
             <SelectionBox items={picked[1] ? [sketchItem(picked[1])] : []} prompt="Select the path sketch: the curves it runs along."
               onClear={unpick} clearLabel="Remove" />
           </>}
     </FileSheetSettingsSection> : null}
-    {takes || planing ? null : <FileSheetSettingsSection title={revolving || extruding ? "Direction 1" : "Parameters"} sectionId="edit-command-parameters">
+    {takes || planing ? null : <FileSheetSettingsSection title={t(revolving || extruding ? "Direction 1" : "Parameters")} sectionId="edit-command-parameters">
       {revolving ? <>
-        <FileSheetSelectRow label="Revolve Type" value={values.end || "blind"} options={REVOLVE_ENDS} onValueChange={set("end")} />
-        <NumberRow label="Angle" value={values.angle} unit="deg" disabled={disabled} onChange={set("angle")} />
+        <FileSheetSelectRow label={t("Revolve Type")} value={values.end || "blind"} options={options(REVOLVE_ENDS)} onValueChange={set("end")} />
+        <NumberRow label={t("Angle")} value={values.angle} unit="deg" disabled={disabled} onChange={set("angle")} />
         {values.end === "mid" ? null
-          : <FileSheetCheckboxRow label="Reverse direction" checked={values.reverse} disabled={disabled} onCheckedChange={set("reverse")} />}
+          : <FileSheetCheckboxRow label={t("Reverse direction")} checked={values.reverse} disabled={disabled} onCheckedChange={set("reverse")} />}
       </> : extruding ? <>
-        <FileSheetSelectRow label="End condition" value={values.end} onValueChange={set("end")}
-          options={(command.id === "cut" ? CUT_ENDS : BOSS_ENDS).filter(each => (!asWritten || !FROM_SKETCH.has(each.value)) && (!helped || each.value === "blind"))} />
+        <FileSheetSelectRow label={t("End condition")} value={values.end} onValueChange={set("end")}
+          options={options((command.id === "cut" ? CUT_ENDS : BOSS_ENDS).filter(each => (!asWritten || !FROM_SKETCH.has(each.value)) && (!helped || each.value === "blind")))} />
         {upTo ? <>
           {/* What it ends on, picked on the model: a flat face, or an edge clicked near the vertex. */}
-          <p className={`${EDIT_TEXT_CLASSES} pb-1`}>{values.end === "surface" ? "Face" : "Vertex"}</p>
-          {ending ? <SelectionBox items={[{ key: ending.selector, label: values.end === "surface" ? selectionLabel(ending)
-            : `${selectionLabel(ending)}, the end nearest the click` }]} prompt="" />
+          <p className={`${EDIT_TEXT_CLASSES} pb-1`}>{t(values.end === "surface" ? "Face" : "Vertex")}</p>
+          {ending ? <SelectionBox items={[{ key: ending.selector, label: values.end === "surface" ? pickLabel(t, ending)
+            : t("{name}, the end nearest the click", { name: pickLabel(t, ending) }) }]} prompt="" />
             : editing?.values?.end === values.end ? <KeptList text={values.end === "surface" ? "Its face, as written" : "Its vertex, as written"}
               hint={values.end === "surface" ? "Select another flat face on the model to end there." : "Click near another edge's end to end there."} />
               : <SelectionBox items={[]} prompt={values.end === "surface" ? "Select a flat face on the model to end on."
@@ -632,70 +695,70 @@ export default function EditCommand({ edit, names, references, tree = null, onDe
         </> : null}
         {/* A cut goes in to a Depth; a boss adds material out to a Distance, as NX names it. */}
         {NO_DEPTH.has(values.end) ? null
-          : <NumberRow label={extrudeLength} value={values.depth} unit={units} disabled={disabled} onChange={set("depth")} />}
+          : <NumberRow label={t(extrudeLength)} value={values.depth} unit={units} disabled={disabled} onChange={set("depth")} />}
         {values.end === "mid" || values.end === "next" || upTo ? null
-          : <FileSheetCheckboxRow label="Reverse direction" checked={values.reverse} disabled={disabled || helped} onCheckedChange={set("reverse")} />}
+          : <FileSheetCheckboxRow label={t("Reverse direction")} checked={values.reverse} disabled={disabled || helped} onCheckedChange={set("reverse")} />}
         {/* Draft, as SolidWorks' Draft On/Off: the sides lean in by the angle, or out. */}
         {values.end === "next" ? null : <>
-          <FileSheetCheckboxRow label="Draft" checked={values.draft} disabled={disabled || helped} onCheckedChange={set("draft")} />
+          <FileSheetCheckboxRow label={t("Draft")} checked={values.draft} disabled={disabled || helped} onCheckedChange={set("draft")} />
           {values.draft ? <>
-            <NumberRow label="Draft angle" value={values.draft_angle} unit="deg" disabled={disabled} onChange={set("draft_angle")} />
-            <FileSheetCheckboxRow label="Draft outward" checked={values.outward} disabled={disabled} onCheckedChange={set("outward")} />
+            <NumberRow label={t("Draft angle")} value={values.draft_angle} unit="deg" disabled={disabled} onChange={set("draft_angle")} />
+            <FileSheetCheckboxRow label={t("Draft outward")} checked={values.outward} disabled={disabled} onCheckedChange={set("outward")} />
           </> : null}
         </>}
       </> : null}
-      {command.id === "fillet" ? <NumberRow label="Radius" value={values.radius} unit={units} disabled={disabled} onChange={set("radius")} /> : null}
+      {command.id === "fillet" ? <NumberRow label={t("Radius")} value={values.radius} unit={units} disabled={disabled} onChange={set("radius")} /> : null}
       {/* Rib, as SolidWorks' Rib grows parallel to its sketch: its thickness across the sketch's
           plane, and which side of its line it grows to the body. */}
       {command.id === "rib" ? <>
-        <NumberRow label="Thickness" value={values.thickness} unit={units} disabled={disabled} onChange={set("thickness")} />
-        <FileSheetCheckboxRow label="Flip material side" checked={Boolean(values.flip)} disabled={disabled} onCheckedChange={set("flip")} />
+        <NumberRow label={t("Thickness")} value={values.thickness} unit={units} disabled={disabled} onChange={set("thickness")} />
+        <FileSheetCheckboxRow label={t("Flip material side")} checked={Boolean(values.flip)} disabled={disabled} onCheckedChange={set("flip")} />
       </> : null}
       {command.id === "chamfer" ? <>
-        <FileSheetSelectRow label="Chamfer type" value={values.type || "equal"} options={CHAMFER_TYPES} onValueChange={set("type")} />
-        <NumberRow label={values.type === "distances" ? "Distance 1" : "Distance"} value={values.distance} unit={units} disabled={disabled}
+        <FileSheetSelectRow label={t("Chamfer type")} value={values.type || "equal"} options={options(CHAMFER_TYPES)} onValueChange={set("type")} />
+        <NumberRow label={t(values.type === "distances" ? "Distance 1" : "Distance")} value={values.distance} unit={units} disabled={disabled}
           onChange={set("distance")} />
         {values.type === "distances" ? <>
-          <NumberRow label="Distance 2" value={values.distance2} unit={units} disabled={disabled} onChange={set("distance2")} />
-          <FileSheetCheckboxRow label="Flip direction" checked={Boolean(values.flip)} disabled={disabled} onCheckedChange={set("flip")} />
+          <NumberRow label={t("Distance 2")} value={values.distance2} unit={units} disabled={disabled} onChange={set("distance2")} />
+          <FileSheetCheckboxRow label={t("Flip direction")} checked={Boolean(values.flip)} disabled={disabled} onCheckedChange={set("flip")} />
         </> : null}
         {values.type === "angle" ? <>
-          <NumberRow label="Angle" value={values.angle} unit="deg" disabled={disabled} onChange={set("angle")} />
+          <NumberRow label={t("Angle")} value={values.angle} unit="deg" disabled={disabled} onChange={set("angle")} />
           {/* Which face the distance runs along, as SolidWorks' Angle distance flips it. */}
-          <FileSheetCheckboxRow label="Flip direction" checked={Boolean(values.flip)} disabled={disabled} onCheckedChange={set("flip")} />
+          <FileSheetCheckboxRow label={t("Flip direction")} checked={Boolean(values.flip)} disabled={disabled} onCheckedChange={set("flip")} />
         </> : null}
       </> : null}
       {command.id === "shell" ? <>
-        <NumberRow label="Thickness" value={values.thickness} unit={units} disabled={disabled} onChange={set("thickness")} />
-        <FileSheetCheckboxRow label="Shell outward" checked={Boolean(values.outward)} disabled={disabled} onCheckedChange={set("outward")} />
+        <NumberRow label={t("Thickness")} value={values.thickness} unit={units} disabled={disabled} onChange={set("thickness")} />
+        <FileSheetCheckboxRow label={t("Shell outward")} checked={Boolean(values.outward)} disabled={disabled} onCheckedChange={set("outward")} />
       </> : null}
       {/* Offset Region: how far the faces move, outward unless reversed. */}
       {command.id === "offset_face" ? <>
-        <NumberRow label="Distance" value={values.distance} unit={units} disabled={disabled} onChange={set("distance")} />
-        <FileSheetCheckboxRow label="Reverse direction" checked={Boolean(values.reverse)} disabled={disabled} onCheckedChange={set("reverse")} />
+        <NumberRow label={t("Distance")} value={values.distance} unit={units} disabled={disabled} onChange={set("distance")} />
+        <FileSheetCheckboxRow label={t("Reverse direction")} checked={Boolean(values.reverse)} disabled={disabled} onCheckedChange={set("reverse")} />
       </> : null}
-      {drafting ? <NumberRow label="Draft angle" value={values.angle} unit="deg" disabled={disabled} onChange={set("angle")} /> : null}
+      {drafting ? <NumberRow label={t("Draft angle")} value={values.angle} unit="deg" disabled={disabled} onChange={set("angle")} /> : null}
       {command.id === "hole" ? <>
-        <FileSheetSelectRow label="Hole type" value={values.type || "simple"} options={HOLE_TYPES} onValueChange={sized("type")} />
+        <FileSheetSelectRow label={t("Hole type")} value={values.type || "simple"} options={options(HOLE_TYPES)} onValueChange={sized("type")} />
         {/* Hole Wizard's Hole Specifications: a standard's screw, and its fit, fill the sizes below. */}
-        <FileSheetSelectRow label="Standard" value={values.standard || "iso"} options={HOLE_STANDARDS} onValueChange={sized("standard")} />
-        <FileSheetSelectRow label="Size" value={values.size || CUSTOM} onValueChange={sized("size")}
-          options={[...holeSizeOptions(values.standard, values.type), { value: CUSTOM, label: "Custom" }]} />
+        <FileSheetSelectRow label={t("Standard")} value={values.standard || "iso"} options={options(HOLE_STANDARDS)} onValueChange={sized("standard")} />
+        <FileSheetSelectRow label={t(t.zh ? "Hole size" : "Size")} value={values.size || CUSTOM} onValueChange={sized("size")}
+          options={[...holeSizeOptions(values.standard, values.type), { value: CUSTOM, label: t("Custom") }]} />
         {values.type === "tapped" ? null
-          : <FileSheetSelectRow label="Fit" value={values.fit || "normal"} options={holeFits(values.standard)} onValueChange={sized("fit")} />}
-        <NumberRow label={values.type === "tapped" ? "Tap drill diameter" : "Diameter"} value={values.diameter} unit={units} disabled={disabled}
+          : <FileSheetSelectRow label={t("Fit")} value={values.fit || "normal"} options={options(holeFits(values.standard))} onValueChange={sized("fit")} />}
+        <NumberRow label={t(values.type === "tapped" ? "Tap drill diameter" : "Diameter")} value={values.diameter} unit={units} disabled={disabled}
           onChange={typedOver("diameter")} />
-        <FileSheetCheckboxRow label="Through all" checked={values.through} disabled={disabled} onCheckedChange={set("through")} />
-        {values.through ? null : <NumberRow label="Depth" value={values.depth} unit={units} disabled={disabled} onChange={set("depth")} />}
+        <FileSheetCheckboxRow label={t("Through all")} checked={values.through} disabled={disabled} onCheckedChange={set("through")} />
+        {values.through ? null : <NumberRow label={t("Depth")} value={values.depth} unit={units} disabled={disabled} onChange={set("depth")} />}
         {values.type === "counterbore" ? <>
-          <NumberRow label="Counterbore diameter" value={values.cbore_diameter} unit={units} disabled={disabled} onChange={typedOver("cbore_diameter")} />
-          <NumberRow label="Counterbore depth" value={values.cbore_depth} unit={units} disabled={disabled} onChange={typedOver("cbore_depth")} />
+          <NumberRow label={t("Counterbore diameter")} value={values.cbore_diameter} unit={units} disabled={disabled} onChange={typedOver("cbore_diameter")} />
+          <NumberRow label={t("Counterbore depth")} value={values.cbore_depth} unit={units} disabled={disabled} onChange={typedOver("cbore_depth")} />
         </> : null}
         {values.type === "countersink" ? <>
-          <NumberRow label="Countersink diameter" value={values.csk_diameter} unit={units} disabled={disabled} onChange={typedOver("csk_diameter")} />
-          <NumberRow label="Countersink angle" value={values.csk_angle} unit="deg" disabled={disabled} onChange={typedOver("csk_angle")} />
+          <NumberRow label={t("Countersink diameter")} value={values.csk_diameter} unit={units} disabled={disabled} onChange={typedOver("csk_diameter")} />
+          <NumberRow label={t("Countersink angle")} value={values.csk_angle} unit="deg" disabled={disabled} onChange={typedOver("csk_angle")} />
         </> : null}
-        {offsets.map(axis => <NumberRow key={axis} label={`${axis.toUpperCase()} from center`} value={values[axis]} unit={units}
+        {offsets.map(axis => <NumberRow key={axis} label={t("{axis} from center", { axis: axis.toUpperCase() })} value={values[axis]} unit={units}
           disabled={disabled} onChange={set(axis)} />)}
         <OtherHoles places={values.more || []} axes={offsets} units={units} disabled={disabled}
           onChange={(index, axis, text) => setValues(current => ({ ...current,
@@ -703,99 +766,99 @@ export default function EditCommand({ edit, names, references, tree = null, onDe
           onRemove={index => setValues(current => ({ ...current, more: (current.more || []).filter((_, at) => at !== index) }))} />
         {/* A face picked before Hole opened holds its hole at its center until it is clicked, which on a rim is
             over the opening: the first click puts the hole there, and each after it adds one. */}
-        {offsets.length ? <p className={`${EDIT_TEXT_CLASSES} pb-1`}>{editing || facePoint
-          ? "Click the face again to add a hole there." : "Click the face where the hole goes."}</p> : null}
+        {offsets.length ? <p className={`${EDIT_TEXT_CLASSES} pb-1`}>{t(editing || facePoint
+          ? "Click the face again to add a hole there." : "Click the face where the hole goes.")}</p> : null}
       </> : null}
-      {command.id === "mirror" ? faces.length && !editing ? <p className={`${EDIT_TEXT_CLASSES} pb-1`}>About the selected face.</p>
-        : <FileSheetSelectRow label="About" value={values.plane} onValueChange={set("plane")}
-          options={[...PLANES, ...planes.map(each => ({ value: each.value, label: each.label })), ...(editing?.values?.plane === "face" ? [SAME_FACE] : [])]} />
+      {command.id === "mirror" ? faces.length && !editing ? <p className={`${EDIT_TEXT_CLASSES} pb-1`}>{t("About the selected face.")}</p>
+        : <FileSheetSelectRow label={t(t.zh ? "Mirror face/plane" : "About")} value={values.plane} onValueChange={set("plane")}
+          options={[...options(PLANES), ...planes.map(each => ({ value: each.value, label: planeLabel(each) })), ...(editing?.values?.plane === "face" ? options([SAME_FACE]) : [])]} />
         : null}
       {/* Split, as SolidWorks splits a part into bodies: by a face picked, or a plane; both bodies kept, or one side. */}
       {command.id === "split" ? <>
-        {faces.length ? <p className={`${EDIT_TEXT_CLASSES} pb-1`}>By the selected face's plane.</p>
-          : <FileSheetSelectRow label="Splitting plane" value={values.plane} onValueChange={set("plane")}
-            options={[...PLANES, ...planes.map(each => ({ value: each.value, label: each.label }))]} />}
-        <FileSheetSelectRow label="Keep" value={values.keep} options={SPLIT_KEEPS} onValueChange={set("keep")} />
+        {faces.length ? <p className={`${EDIT_TEXT_CLASSES} pb-1`}>{t("By the selected face's plane.")}</p>
+          : <FileSheetSelectRow label={t("Splitting plane")} value={values.plane} onValueChange={set("plane")}
+            options={[...options(PLANES), ...planes.map(each => ({ value: each.value, label: planeLabel(each) }))]} />}
+        <FileSheetSelectRow label={t("Keep")} value={values.keep} options={options(SPLIT_KEEPS)} onValueChange={set("keep")} />
       </> : null}
-      {command.id === "delete_body" ? <FileSheetSelectRow label="Type" value={values.mode} options={BODY_MODES} onValueChange={set("mode")} /> : null}
+      {command.id === "delete_body" ? <FileSheetSelectRow label={t("Type")} value={values.mode} options={options(BODY_MODES)} onValueChange={set("mode")} /> : null}
       {command.id === "pattern" ? <>
-        <FileSheetSelectRow label="Type" value={values.type} options={PATTERNS} onValueChange={set("type")} />
+        <FileSheetSelectRow label={t("Type")} value={values.type} options={options(PATTERNS)} onValueChange={set("type")} />
         {values.type === "linear" ? <>
-          <FileSheetSelectRow label="Direction" value={values.direction} options={DIRECTIONS} onValueChange={set("direction")} />
-          <p className={`${EDIT_TEXT_CLASSES} pb-1`}>Or pick a straight edge along X, Y or Z on the model.</p>
-          <NumberRow label="Spacing" value={values.spacing} unit={units} disabled={disabled} onChange={set("spacing")} />
-          <FileSheetCheckboxRow label="Reverse direction" checked={values.reverse} disabled={disabled} onCheckedChange={set("reverse")} />
+          <FileSheetSelectRow label={t("Direction")} value={values.direction} options={options(DIRECTIONS)} onValueChange={set("direction")} />
+          <p className={`${EDIT_TEXT_CLASSES} pb-1`}>{t("Or pick a straight edge along X, Y or Z on the model.")}</p>
+          <NumberRow label={t("Spacing")} value={values.spacing} unit={units} disabled={disabled} onChange={set("spacing")} />
+          <FileSheetCheckboxRow label={t("Reverse direction")} checked={values.reverse} disabled={disabled} onCheckedChange={set("reverse")} />
         </> : <>
           {/* The axis it turns about: a round face or a straight edge picked on the model, else the
               Z axis through the origin. */}
-          <p className={`${EDIT_TEXT_CLASSES} pb-1`}>Axis</p>
-          {turnsAbout ? <SelectionBox items={[{ key: turnsAbout.selector, label: `${selectionLabel(turnsAbout)}, ${turnsAbout.type === "line" ? "straight edge" : "round face"}` }]} prompt="" />
+          <p className={`${EDIT_TEXT_CLASSES} pb-1`}>{t("Axis")}</p>
+          {turnsAbout ? <SelectionBox items={[{ key: turnsAbout.selector, label: t(turnsAbout.type === "line" ? "{name}, straight edge" : "{name}, round face", { name: pickLabel(t, turnsAbout) }) }]} prompt="" />
             : editing?.values?.axis ? <KeptList text={`${editing.values.axis.charAt(0).toUpperCase()}${editing.values.axis.slice(1)}`}
               hint="Pick a round face or a straight edge on the model to turn about it instead." />
               : <SelectionBox items={[]} prompt="The Z axis through the origin. Pick a round face or a straight edge on the model to turn about it instead." />}
           {/* Equal spacing over its Angle: all the way round at 360, else from the first to the last. */}
-          <NumberRow label="Angle" value={values.angle || "360"} unit="deg" disabled={disabled} onChange={set("angle")} />
-          <FileSheetCheckboxRow label="Reverse direction" checked={Boolean(values.reverse)} disabled={disabled} onCheckedChange={set("reverse")} />
+          <NumberRow label={t("Angle")} value={values.angle || "360"} unit="deg" disabled={disabled} onChange={set("angle")} />
+          <FileSheetCheckboxRow label={t("Reverse direction")} checked={Boolean(values.reverse)} disabled={disabled} onCheckedChange={set("reverse")} />
         </>}
-        <NumberRow label="Instances" value={values.count} disabled={disabled} onChange={set("count")} />
+        <NumberRow label={t("Instances")} value={values.count} disabled={disabled} onChange={set("count")} />
       </> : null}
     </FileSheetSettingsSection>}
     {/* Direction 2, as SolidWorks' Linear Pattern lays out a grid: along the other of X and Y. */}
     {command.id === "pattern" && values.type === "linear" && (values.direction === "X" || values.direction === "Y")
-      ? <FileSheetSettingsSection title="Direction 2" sectionId="edit-command-pattern-direction2"
+      ? <FileSheetSettingsSection title={t("Direction 2")} sectionId="edit-command-pattern-direction2"
         enabled={Boolean(values.direction2)} onEnabledChange={set("direction2")}>
-        <p className={`${EDIT_TEXT_CLASSES} pb-1`}>Along {values.direction === "X" ? "Y" : "X"}</p>
-        <NumberRow label="Spacing" value={values.spacing2} unit={units} disabled={disabled} onChange={set("spacing2")} />
-        <FileSheetCheckboxRow label="Reverse direction" checked={Boolean(values.reverse2)} disabled={disabled} onCheckedChange={set("reverse2")} />
-        <NumberRow label="Instances" value={values.count2} disabled={disabled} onChange={set("count2")} />
+        <p className={`${EDIT_TEXT_CLASSES} pb-1`}>{t(values.direction === "X" ? "Along Y" : "Along X")}</p>
+        <NumberRow label={t("Spacing")} value={values.spacing2} unit={units} disabled={disabled} onChange={set("spacing2")} />
+        <FileSheetCheckboxRow label={t("Reverse direction")} checked={Boolean(values.reverse2)} disabled={disabled} onCheckedChange={set("reverse2")} />
+        <NumberRow label={t("Instances")} value={values.count2} disabled={disabled} onChange={set("count2")} />
       </FileSheetSettingsSection> : null}
     {/* Direction 2, as SolidWorks' extrude goes both ways from its sketch: switched on, the other way
         Blind (or Through All for a cut), with its own draft. Not at Mid Plane, which goes both ways
         already. */}
     {/* A revolve's Direction 2: a second angle turned the other way from the sketch. */}
-    {revolving && values.end !== "mid" ? <FileSheetSettingsSection title="Direction 2" sectionId="edit-command-revolve-direction2"
+    {revolving && values.end !== "mid" ? <FileSheetSettingsSection title={t("Direction 2")} sectionId="edit-command-revolve-direction2"
       enabled={Boolean(values.direction2)} onEnabledChange={set("direction2")}>
-      <NumberRow label="Angle" value={values.angle2} unit="deg" disabled={disabled} onChange={set("angle2")} />
+      <NumberRow label={t("Angle")} value={values.angle2} unit="deg" disabled={disabled} onChange={set("angle2")} />
     </FileSheetSettingsSection> : null}
-    {extruding && values.end !== "mid" && !helped ? <FileSheetSettingsSection title="Direction 2" sectionId="edit-command-direction2"
+    {extruding && values.end !== "mid" && !helped ? <FileSheetSettingsSection title={t("Direction 2")} sectionId="edit-command-direction2"
       enabled={Boolean(values.direction2)} onEnabledChange={set("direction2")}>
-      <FileSheetSelectRow label="End condition" value={values.end2 || "blind"} options={command.id === "cut" ? CUT_ENDS2 : BOSS_ENDS2}
+      <FileSheetSelectRow label={t("End condition")} value={values.end2 || "blind"} options={options(command.id === "cut" ? CUT_ENDS2 : BOSS_ENDS2)}
         onValueChange={set("end2")} />
-      {values.end2 === "through" ? null : <NumberRow label={extrudeLength} value={values.depth2} unit={units} disabled={disabled} onChange={set("depth2")} />}
-      <FileSheetCheckboxRow label="Draft" checked={Boolean(values.draft2)} disabled={disabled} onCheckedChange={set("draft2")} />
+      {values.end2 === "through" ? null : <NumberRow label={t(extrudeLength)} value={values.depth2} unit={units} disabled={disabled} onChange={set("depth2")} />}
+      <FileSheetCheckboxRow label={t("Draft")} checked={Boolean(values.draft2)} disabled={disabled} onCheckedChange={set("draft2")} />
       {values.draft2 ? <>
-        <NumberRow label="Draft angle" value={values.draft_angle2} unit="deg" disabled={disabled} onChange={set("draft_angle2")} />
-        <FileSheetCheckboxRow label="Draft outward" checked={Boolean(values.outward2)} disabled={disabled} onCheckedChange={set("outward2")} />
+        <NumberRow label={t("Draft angle")} value={values.draft_angle2} unit="deg" disabled={disabled} onChange={set("draft_angle2")} />
+        <FileSheetCheckboxRow label={t("Draft outward")} checked={Boolean(values.outward2)} disabled={disabled} onCheckedChange={set("outward2")} />
       </> : null}
     </FileSheetSettingsSection> : null}
     {/* Thin Feature, as SolidWorks' extrude has it: the outline made a wall of a thickness, inside
         it, outside it or astride it, rather than filled. */}
     {/* Boolean, as NX's Extrude sets it: the shape added to the body (Unite) or taken from it
         (Subtract), one dialog for both. */}
-    {bool ? <FileSheetSettingsSection title="Boolean" sectionId="edit-command-boolean">
-      <FileSheetSelectRow label="Boolean" value={bool.value} options={BOOLEAN_OPTIONS} onValueChange={switchBoolean} />
+    {bool ? <FileSheetSettingsSection title={t("Boolean")} sectionId="edit-command-boolean">
+      <FileSheetSelectRow label={t("Boolean")} value={bool.value} options={options(BOOLEAN_OPTIONS)} onValueChange={switchBoolean} />
     </FileSheetSettingsSection> : null}
-    {extruding && !helped ? <FileSheetSettingsSection title="Thin Feature" sectionId="edit-command-thin" enabled={Boolean(values.thin)}
+    {extruding && !helped ? <FileSheetSettingsSection title={t("Thin Feature")} sectionId="edit-command-thin" enabled={Boolean(values.thin)}
       onEnabledChange={set("thin")}>
-      <NumberRow label="Thickness" value={values.thin_thickness} unit={units} disabled={disabled} onChange={set("thin_thickness")} />
-      <FileSheetSelectRow label="Wall" value={values.thin_side || "inside"} options={THIN_SIDES} onValueChange={set("thin_side")} />
+      <NumberRow label={t("Thickness")} value={values.thin_thickness} unit={units} disabled={disabled} onChange={set("thin_thickness")} />
+      <FileSheetSelectRow label={t("Wall")} value={values.thin_side || "inside"} options={options(THIN_SIDES)} onValueChange={set("thin_side")} />
     </FileSheetSettingsSection> : null}
     {/* Preview, switched as Fusion's dialogs switch it: what OK would make, drawn on the model, and
         what its colours are; while a new one is made the last stays drawn. One that failed draws
         nothing, and says why. */}
-    <FileSheetSettingsSection title="Preview" sectionId="edit-command-preview" enabled={previewOn}
+    <FileSheetSettingsSection title={t("Preview")} sectionId="edit-command-preview" enabled={previewOn}
       onEnabledChange={on => edit.setPreviewOn?.(on)}>
       {sweeps ? <PreviewKey added={kind === "boss"} removed={kind === "cut"} />
-        : shown?.status === "updating" ? <p className={`${EDIT_TEXT_CLASSES} pb-1`} aria-live="polite">Updating the preview</p>
+        : shown?.status === "updating" ? <p className={`${EDIT_TEXT_CLASSES} pb-1`} aria-live="polite">{t("Updating the preview")}</p>
           : shown?.status === "failed" ? <ErrorWords error={shown.error} className="px-2 pb-1 leading-4" aria-live="polite" />
             : shown?.status === "ready" ? (shown.added || shown.removed ? <PreviewKey added={Boolean(shown.added)} removed={Boolean(shown.removed)} />
-              : <p className={`${EDIT_TEXT_CLASSES} pb-1`}>{command.id === "split" && values.keep === "both"
-                ? "It splits the body in two, along the plane drawn." : "It changes nothing on the body."}</p>)
+              : <p className={`${EDIT_TEXT_CLASSES} pb-1`}>{t(command.id === "split" && values.keep === "both"
+                ? "It splits the body in two, along the plane drawn." : "It changes nothing on the body.")}</p>)
               : null}
     </FileSheetSettingsSection>
     {/* Why OK waits, where the list does not already say: two faces for one hole. */}
-    {blocked && (listed.length || !command.picks) && !(command.sketch && !sketch) && !takes ? <p className={`${EDIT_TEXT_CLASSES} pb-2`}>{blocked}</p> : null}
-    {edit.saving ? <p className={`${EDIT_TEXT_CLASSES} pb-2`} aria-live="polite">Applying</p> : null}
+    {blocked && (listed.length || !command.picks) && !(command.sketch && !sketch) && !takes ? <p className={`${EDIT_TEXT_CLASSES} pb-2`}>{reason}</p> : null}
+    {edit.saving ? <p className={`${EDIT_TEXT_CLASSES} pb-2`} aria-live="polite">{t("Applying")}</p> : null}
     <ConfirmButtons {...confirm} className="border-t border-border px-2 py-2" />
   </div>;
 }

@@ -9,6 +9,7 @@
  * "ect" finds nothing. Commands found by their name come before those found by another tool's
  * word, each in the toolbar's order.
  */
+import { ribbonZh } from "./i18n/ribbon.js";
 import { editCommand } from "./editMode.js";
 import { SOLID_GROUPS, booleanOf, nxCommand } from "./nx.js";
 import { SKETCH_ENTITIES, SKETCH_FAMILIES, SKETCH_MODIFY, sketchTool } from "./sketchMode.js";
@@ -90,7 +91,12 @@ const SKETCH_IDS = new Set(SKETCH.map(each => each.id));
 const WHILE_SKETCHING = Object.freeze([...SKETCH, ...WORKSPACE.filter(each => !SKETCH_IDS.has(each.id))]);
 
 const wordsOf = text => String(text ?? "").toLowerCase().split(/[^\p{L}\p{N}]+/u).filter(Boolean);
-const begins = (text, queried) => { const words = wordsOf(text); return queried.every(word => words.some(each => each.startsWith(word))); };
+// Chinese commands have no word boundaries. Keep Latin prefix matching, including NX aliases.
+const begins = (text, queried) => {
+  const words = wordsOf(text);
+  return queried.every(word => /\p{Script=Han}/u.test(word)
+    ? words.some(each => each.includes(word)) : words.some(each => each.startsWith(word)));
+};
 
 /**
  * The commands a query finds, each `{ id, label, detail }`: its name in the toolbar (NX's), and the Boolean
@@ -120,7 +126,12 @@ export function findCommands(query, { sketching = false, labels = {}, extra = []
   const worded = [];
   for (const each of entries) {
     const result = shown(each);
-    if (begins(`${result.label} ${result.detail ?? ""}`, queried)) named.push(result);
+    const builtIn = ids.has(each.id);
+    const zh = builtIn ? ribbonZh[each.label] : "";
+    const editing = each.id === "sketch" && (result.label === "Edit Sketch" || result.label === ribbonZh["Edit Sketch"]);
+    const names = [result.label, result.detail, each.label, zh, zh?.replaceAll("/", "")];
+    if (editing) names.push("Edit Sketch", ribbonZh["Edit Sketch"]);
+    if (begins(names.join(" "), queried)) named.push(result);
     else if (each.words.some(word => begins(word, queried))) worded.push(result);
   }
   return [...named, ...worded];

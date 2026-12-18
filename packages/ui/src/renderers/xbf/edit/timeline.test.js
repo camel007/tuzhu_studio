@@ -5,7 +5,7 @@ import test from "node:test";
 import { parse } from "@babel/parser";
 import traverseModule from "@babel/traverse";
 
-import { barIndex, featureTree, rolledBack, sketchTreeId } from "./editMode.js";
+import { barIndex, featureTree, rolledBack, sketchTreeId, sketchView } from "./editMode.js";
 import { slotAtX, timelineItems } from "./timeline.js";
 
 const traverse = traverseModule.default ?? traverseModule;
@@ -25,6 +25,17 @@ const PART = featureTree({
 const IDS = ["e1", "e2", "b1"];
 // What the timeline draws, left to right: each feature's own sketch just before it.
 const iconsOf = items => items.flatMap(item => [item.sketch, item].filter(Boolean));
+
+test("loop-generated sketches at the same source line open and highlight by their original names", () => {
+  const sketches = [sketched("Grid", 5), sketched("Aft", 5)];
+  const tree = featureTree({ features: sketches.map((sketch, id) => ({
+    key: `e${id}`, kind: "Boss-Extrude", file: sketch.file, line: 9, sketch
+  })) });
+  const aft = tree.features[1].sketch;
+  assert.equal(sketchView({ sketches }, aft), sketches[1]);
+  assert.equal(sketchView({ sketches: sketches.slice(0, 1) }, aft), null);
+  assert.equal(sketchTreeId(tree, sketches[1]), aft.id);
+});
 
 test("lists items in the design tree's order", () => {
   const { items } = timelineItems(PART, null);

@@ -1,5 +1,6 @@
 import { useEffect, useRef } from "react";
 import { modelMapping } from "./sketchDrawing.js";
+import { useCadText } from "./i18n/useCadText.js";
 
 const BOX_HEIGHT_PX = 22;
 const BOX_CLASS = "pointer-events-auto absolute left-0 top-0 z-20 flex items-center gap-1 whitespace-nowrap rounded-md border-2 border-cad-picked bg-background px-1.5 text-xs tabular-nums text-foreground shadow-md";
@@ -13,6 +14,7 @@ const BOX_CLASS = "pointer-events-auto absolute left-0 top-0 z-20 flex items-cen
  * @param {{ viewport: { runtimeRef: object, hostRef: object, viewerReadyTick: number }, callout: object | null }} props
  */
 export default function ValueCallout({ viewport, callout }) {
+  const t = useCadText();
   const boxRef = useRef(null);
   const inputRef = useRef(null);
   const shown = useRef("");
@@ -54,8 +56,8 @@ export default function ValueCallout({ viewport, callout }) {
   };
   return <div ref={boxRef} className={BOX_CLASS} style={{ height: BOX_HEIGHT_PX, visibility: "hidden" }} data-cad-callout=""
     onPointerDown={event => event.stopPropagation()}>
-    <span className="text-muted-foreground">{callout.label}</span>
-    <input ref={inputRef} inputMode="decimal" aria-label={callout.label} defaultValue={String(callout.text ?? "")}
+    <span className="text-muted-foreground">{t(callout.label)}</span>
+    <input ref={inputRef} inputMode="decimal" aria-label={t(callout.label)} defaultValue={String(callout.text ?? "")}
       className="w-12 bg-transparent text-right text-xs tabular-nums text-foreground outline-none"
       onFocus={event => { shown.current = event.target.value; event.target.select(); }}
       onBlur={commit}

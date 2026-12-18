@@ -1,3 +1,4 @@
+import { useCadText } from "./i18n/useCadText.js";
 import { useEffect, useRef, useState } from "react";
 import { Button } from "@cad/ui/primitives/button";
 import { cn } from "@cad/ui/utils";
@@ -16,6 +17,7 @@ import { cn } from "@cad/ui/utils";
  *   onOpenPart: () => Promise<string | null>, onOpen: (file: string) => void, opensOnItsOwn?: boolean }} props
  */
 export default function ImportedBody({ imported, onAdopt, onOpenPart, onOpen, opensOnItsOwn = false }) {
+  const t = useCadText();
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
   // The part last opened, by Edit as a part, a press or on its own: never opened on its own again.
@@ -44,7 +46,7 @@ export default function ImportedBody({ imported, onAdopt, onOpenPart, onOpen, op
     void runRef.current(onOpenPart);
   }, [opensOnItsOwn, busy, imported.part, imported.error, onOpenPart]);
   // Why the part made of it did not build, as the build said it.
-  const said = imported.error ? `Its part did not build: ${imported.error}` : "";
+  const said = imported.error ? t("Its part did not build: {error}", { error: t(imported.error) }) : "";
   const words = busy
     ? imported.part ? "Opening its part" : "Making it a part"
     : said || (failed
@@ -52,9 +54,9 @@ export default function ImportedBody({ imported, onAdopt, onOpenPart, onOpen, op
       : "Imported STEP, no history");
   // A notice of the view's top-right corner (`RendererShell`'s `notice`): Quick Edit opens under it.
   return <div data-cad-imported-body="" className="flex items-center justify-between gap-2 rounded-md border border-border bg-background px-2 py-1.5 text-xs shadow-sm">
-    <span className={cn("min-w-0 truncate", said && !busy ? "text-destructive" : "text-muted-foreground")} title={said || undefined}>{words}</span>
+    <span className={cn("min-w-0 truncate", said && !busy ? "text-destructive" : "text-muted-foreground")} title={said || undefined}>{t(words)}</span>
     {imported.part
-      ? <Button size="xs" disabled={busy} onClick={() => void run(onOpenPart)}>Open its part</Button>
-      : <Button size="xs" disabled={busy} onClick={() => void run(async () => (await onAdopt())?.part || null)}>Edit as a part</Button>}
+      ? <Button size="xs" disabled={busy} onClick={() => void run(onOpenPart)}>{t("Open its part")}</Button>
+      : <Button size="xs" disabled={busy} onClick={() => void run(async () => (await onAdopt())?.part || null)}>{t("Edit as a part")}</Button>}
   </div>;
 }

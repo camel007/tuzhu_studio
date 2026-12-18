@@ -1,3 +1,4 @@
+import { useCadText } from "./i18n/useCadText.js";
 import {
   FileSheetControlRow,
   FileSheetSettingsSection,
@@ -22,34 +23,35 @@ import { EDIT_TEXT_CLASSES } from "./editText.js";
  * @param {{ edit: ReturnType<typeof import("./useEditMode.js").useEditMode> }} props
  */
 export default function DraftAnalysis({ edit }) {
+  const t = useCadText();
   const units = edit.state?.units || "mm";
   const settings = edit.draftSettings;
   const check = edit.draftCheck;
   const rows = check?.areas ? draftRows(check.areas, units) : [];
-  return <div role="dialog" aria-label="Draft Analysis" data-cad-draft-analysis="" className="flex shrink-0 flex-col"
+  return <div role="dialog" aria-label={t("Draft Analysis")} data-cad-draft-analysis="" className="flex shrink-0 flex-col"
     onKeyDown={event => { if (event.key === "Escape") { event.stopPropagation(); edit.stopInspecting(); } }}>
     <div className="flex items-center gap-1.5 border-b border-border px-2 py-1.5">
       <DraftAnalysisIcon className="size-5 shrink-0" />
-      <h2 className="min-w-0 flex-1 truncate text-xs font-normal leading-4 text-foreground">Draft Analysis</h2>
+      <h2 className="min-w-0 flex-1 truncate text-xs font-normal leading-4 text-foreground">{t("Draft Analysis")}</h2>
     </div>
-    <FileSheetSettingsSection title="Analysis Parameters" sectionId="draft-parameters">
-      <FileSheetSelectRow label="Direction of pull" value={settings.plane} options={PULL_PLANES}
+    <FileSheetSettingsSection title={t("Analysis Parameters")} sectionId="draft-parameters">
+      <FileSheetSelectRow label={t("Direction of pull")} value={settings.plane} options={PULL_PLANES.map(option => ({ ...option, label: t(option.label) }))}
         onValueChange={plane => edit.setDraftSettings({ plane })} />
-      <FileSheetCheckboxRow label="Reverse direction" checked={Boolean(settings.reverse)}
+      <FileSheetCheckboxRow label={t("Reverse direction")} checked={Boolean(settings.reverse)}
         onCheckedChange={value => edit.setDraftSettings({ reverse: Boolean(value) })} />
-      <FileSheetControlRow label="Draft angle" trailing={<span className="flex shrink-0 items-center gap-1">
-        <FileSheetValueInput value={String(settings.angle)} ariaLabel="Draft angle"
+      <FileSheetControlRow label={t("Draft angle")} trailing={<span className="flex shrink-0 items-center gap-1">
+        <FileSheetValueInput value={String(settings.angle)} ariaLabel={t("Draft angle")}
           onValueCommit={draft => { const angle = Number(String(draft).trim()); if (Number.isFinite(angle) && angle >= 0 && angle < 90) edit.setDraftSettings({ angle }); }} />
-        <span className="w-6 text-tiny text-muted-foreground">deg</span>
+        <span className="w-6 text-tiny text-muted-foreground">{t("deg")}</span>
       </span>} />
     </FileSheetSettingsSection>
-    <FileSheetSettingsSection title="Color Settings" sectionId="draft-colors">
+    <FileSheetSettingsSection title={t("Color Settings")} sectionId="draft-colors">
       {check?.status === "failed" ? <ErrorWords error={check.error} className="px-2 pb-1 leading-4" aria-live="polite" />
         : rows.length ? rows.map(row => <FileSheetControlRow key={row.key} label={<span className="flex items-center gap-1.5">
-          <span aria-hidden="true" className="size-2.5 shrink-0 rounded-sm" style={{ background: DRAFT_CLASSES[row.key].css }} />{row.label}
+          <span aria-hidden="true" className="size-2.5 shrink-0 rounded-sm" style={{ background: DRAFT_CLASSES[row.key].css }} />{t(row.label)}
         </span>} value={row.value} />)
-          : <p className={`${EDIT_TEXT_CLASSES} pb-1`} aria-live="polite">Checking the draft</p>}
+          : <p className={`${EDIT_TEXT_CLASSES} pb-1`} aria-live="polite">{t("Checking the draft")}</p>}
     </FileSheetSettingsSection>
-    <ConfirmButtons className="border-t border-border px-2 py-2" onCancel={edit.stopInspecting} cancelLabel="Close" />
+    <ConfirmButtons className="border-t border-border px-2 py-2" onCancel={edit.stopInspecting} cancelLabel={t("Close")} />
   </div>;
 }

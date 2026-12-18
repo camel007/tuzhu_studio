@@ -1,3 +1,5 @@
+import { displayTitles } from "./i18n/ribbon.js";
+import { useCadText } from "./i18n/useCadText.js";
 import { useState } from "react";
 import { createPortal } from "react-dom";
 import { X } from "lucide-react";
@@ -51,8 +53,9 @@ export function floatsCard(edit) {
 
 /** A number of the part, as its row shows it: its value in the source, typed over to change it, and its unit. */
 function ValueField({ value, unit, label, disabled, onCommit }) {
+  const t = useCadText();
   return <span className="flex shrink-0 items-center gap-1">
-    <FileSheetValueInput value={value} ariaLabel={`${label} value`} disabled={disabled}
+    <FileSheetValueInput value={value} ariaLabel={t("{label} value", { label })} disabled={disabled}
       onValueCommit={draft => { const text = String(draft).trim(); if (text && text !== String(value)) onCommit(text); }} />
     <span className="w-4 text-tiny text-muted-foreground">{UNIT_MARKS[unit] || unit || ""}</span>
   </span>;
@@ -81,6 +84,7 @@ function ValueField({ value, unit, label, disabled, onCommit }) {
  */
 export default function EditBrowser({ edit, names, tree, references = [], onEditSketch = () => {}, onPlane = () => {}, onOpenPart = null,
   backTo = null, card = null, onDeselect = null }) {
+  const t = useCadText();
   const [open, setOpen] = useState(true);
   const { state, status } = edit;
   const rows = state?.rows || [];
@@ -92,9 +96,9 @@ export default function EditBrowser({ edit, names, tree, references = [], onEdit
   // modeled on its own, opened as SolidWorks' Open Part opens it.
   const component = tree.assembly ? tree.components.find(each => each.id === selected) || null : null;
   // Its title as the design tree has it ("Boss-Extrude2"), with what the script calls it.
-  const titles = treeTitles(tree);
+  const titles = displayTitles(t, treeTitles(tree), tree, state);
   const title = !feature ? "" : sketchSelected
-    ? `${titles.get(feature.sketch?.id) || feature.sketch?.title || "Sketch"}${feature.sketch?.plane && feature.sketch.plane !== "Plane" ? `, ${nxPlane(feature.sketch.plane)}` : ""}`
+    ? `${titles.get(feature.sketch?.id) || feature.sketch?.title || t("Sketch")}${feature.sketch?.plane && feature.sketch.plane !== "Plane" ? `${t.zh ? "，" : ", "}${t(nxPlane(feature.sketch.plane))}` : ""}`
     : `${titles.get(feature.id) || feature.title}${feature.name ? `, ${feature.name}` : ""}`;
   // A feature's inputs, its sketch's dimensions among them (D1@Sketch2), each changed through the
   // feature, so the part is built again with it.
@@ -143,18 +147,21 @@ export default function EditBrowser({ edit, names, tree, references = [], onEdit
   const error = ruled => edit.error ? <div className={cn("flex items-start gap-1 px-2 py-1.5 text-tiny text-destructive", ruled && "border-b border-border")} role="alert">
     <ErrorWords error={edit.error} className="flex-1">
       {edit.redraw ? <Button type="button" variant="outline" size="sm" className={FILE_SHEET_COMPACT_BUTTON_CLASSES}
-        onClick={edit.askRedraw}>Redraw it as a sketch</Button> : null}
+        onClick={edit.askRedraw}>{t("Redraw it as a sketch")}</Button> : null}
     </ErrorWords>
-    <button type="button" aria-label="Dismiss" className={TOOL_PANEL_BUTTON_CLASS} onClick={edit.dismissError}><X className="size-3" aria-hidden="true" /></button>
+    <button type="button" aria-label={t("Dismiss")} className={TOOL_PANEL_BUTTON_CLASS} onClick={edit.dismissError}><X className="size-3" aria-hidden="true" /></button>
   </div> : null;
   // SolidWorks' Confirm Delete: the feature's child features named, deleted with it on Delete All.
   const asked = edit.confirming;
   const confirm = ruled => asked ? <div className={cn("flex flex-col gap-1.5 px-2 py-1.5 text-tiny", ruled && "border-b border-border")}
-    role="alertdialog" aria-label="Confirm Delete">
-    <span className="font-medium text-foreground">Confirm Delete</span>
-    <span className="text-muted-foreground">{`${asked.title} has child feature${asked.children.length > 1 ? "s" : ""}: `
-      + `${asked.children.map(child => child.title).join(", ")}. Delete ${asked.children.length > 1 ? "them" : "it"} too?`}</span>
-    <ConfirmButtons okLabel="Delete All" onOk={() => void edit.confirmDelete()} onCancel={edit.dismissDelete} busy={edit.saving} />
+    role="alertdialog" aria-label={t("Confirm Delete")}>
+    <span className="font-medium text-foreground">{t("Confirm Delete")}</span>
+    <span className="text-muted-foreground">{t(asked.children.length > 1
+      ? "{name} has child features: {children}. Delete them too?" : "{name} has child feature: {children}. Delete it too?", {
+      name: titles.get(asked.id) || asked.title,
+      children: asked.children.map(child => titles.get(child.key) || child.title).join(t.zh ? "、" : ", "),
+    })}</span>
+    <ConfirmButtons okLabel={t("Delete All")} onOk={() => void edit.confirmDelete()} onCancel={edit.dismissDelete} busy={edit.saving} />
   </div> : null;
   // The card, the workspace's white surface, scrolls in the viewer's one ScrollArea once its panel is taller than the view.
   const floating = (panel || edit.error || asked) && card ? createPortal(<ScrollArea data-cad-command-card="" className={cn(WORKSPACE_SURFACE_CLASS,
@@ -165,25 +172,25 @@ export default function EditBrowser({ edit, names, tree, references = [], onEdit
       <EditTree edit={edit} tree={tree} onEditSketch={onEditSketch} onOpenPart={onOpenPart} backTo={backTo} />
       {component && !edit.command && !edit.sketch ? <FileSheetSettingsSection title={component.title} sectionId="edit-component">
         <p className={`${EDIT_TEXT_CLASSES} pb-2`}>
-          {(component.document || component.step) && onOpenPart ? "A part of this assembly. Isolate it to edit its features, sketch on it and add new ones."
-            : "A part of this assembly. Ask the agent to change it."}</p>
+          {(component.document || component.step) && onOpenPart ? t("A part of this assembly. Isolate it to edit its features, sketch on it and add new ones.")
+            : t("A part of this assembly. Ask the agent to change it.")}</p>
         {(component.document || component.step) && onOpenPart ? <div className="pb-2"><FileSheetButtonRow>
           <Button type="button" variant="outline" size="sm" className={cn(FILE_SHEET_COMPACT_BUTTON_CLASSES, "justify-center")}
-            onClick={() => onOpenPart(component)}>Isolate to edit</Button>
+            onClick={() => onOpenPart(component)}>{t("Isolate to edit")}</Button>
         </FileSheetButtonRow></div> : null}
       </FileSheetSettingsSection> : null}
       {feature && !opensItsCommand && !edit.command && !edit.sketch ? <FileSheetSettingsSection title={title} sectionId="edit-feature" open={open} onOpenChange={setOpen}>
         {feature.kind === "Sketch" ? <p className={`${EDIT_TEXT_CLASSES} pb-2`}>
-          Double-click it to edit the sketch, or make a solid of it with an extrude or a revolve.</p>
+          {t("Double-click it to edit the sketch, or make a solid of it with an extrude or a revolve.")}</p>
           : feature.suppressed ? <p className={`${EDIT_TEXT_CLASSES} pb-2`}>
-            Suppressed: its lines are comments in the script. Tick its box in the design tree to put it back.</p>
-          : inputs.length === 0 ? <p className={`${EDIT_TEXT_CLASSES} pb-2`}>Nothing to set here.</p>
+            {t("Suppressed: its lines are comments in the script. Tick its box in the design tree to put it back.")}</p>
+          : inputs.length === 0 ? <p className={`${EDIT_TEXT_CLASSES} pb-2`}>{t("Nothing to set here.")}</p>
           : inputs.map(input => <FileSheetControlRow key={input.key} label={input.label}
             trailing={<ValueField value={input.value} unit={input.unit} label={input.label} disabled={disabled}
               onCommit={text => edit.change(input.request(text))} />}>
             {restates(input.formula, input.value) ? null : <span className="block truncate text-tiny text-muted-foreground">{`= ${formulaWords(input.formula)}`}</span>}
           </FileSheetControlRow>)}
-        {feature.file ? <p className={`${EDIT_TEXT_CLASSES} pb-2 pt-1`}>{`${feature.file.split("/").pop()}, line ${feature.line}`}</p> : null}
+        {feature.file ? <p className={`${EDIT_TEXT_CLASSES} pb-2 pt-1`}>{t("{file}, line {line}", { file: feature.file.split(/[\\/]/).pop(), line: feature.line })}</p> : null}
       </FileSheetSettingsSection> : null}
     </ScrollArea>
   </div>;

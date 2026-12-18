@@ -1,3 +1,4 @@
+import { useCadText } from "./i18n/useCadText.js";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { cn } from "@cad/ui/utils";
 import { WORKSPACE_SURFACE_CLASS } from "../../../lib/workspaceSurface.js";
@@ -85,6 +86,7 @@ function useFrame(viewport, anchorKey, anchorRef, active) {
  *   onEdit?: () => void }} props
  */
 export default function EditSelectionBar({ viewport, actions, anchor, anchorKey, editKind = "", editHint = "", onAsk, onAddContext, onAnnotate, onEdit }) {
+  const t = useCadText();
   const handlers = { ask: onAsk, "add-context": onAddContext, annotate: onAnnotate, edit: onEdit };
   const drawn = actions.filter(action => handlers[action.id]);
   const [ready, setReady] = useState(false);
@@ -108,15 +110,15 @@ export default function EditSelectionBar({ viewport, actions, anchor, anchorKey,
     event.currentTarget.closest("[data-cad-surface]")?.focus({ preventScroll: true });
     handler();
   };
-  return <div ref={bar} role="toolbar" aria-label="Selection" data-cad-selection-bar=""
+  return <div ref={bar} role="toolbar" aria-label={t("Selection")} data-cad-selection-bar=""
     className={cn(WORKSPACE_SURFACE_CLASS, "pointer-events-auto absolute z-20 flex items-center gap-0.5 p-0.5", size.width ? null : "invisible")}
     style={{ left: Math.round(place.left), top: Math.round(place.top) }}
     onPointerDown={event => event.stopPropagation()} onDoubleClick={event => event.stopPropagation()}>
     {drawn.map(action => {
       const agent = AGENT_BUTTONS[action.id];
-      const label = agent ? agent.label : "Edit";
+      const label = t(agent ? agent.label : "Edit");
       const describes = action.enabled ? (action.id === "edit" ? editHint : "") : action.reason;
-      return <button key={action.id} type="button" className={BUTTON_CLASS} disabled={!action.enabled} aria-description={describes || undefined}
+      return <button key={action.id} type="button" className={BUTTON_CLASS} disabled={!action.enabled} aria-description={t(describes) || undefined}
         onClick={press(handlers[action.id])}>
         {agent ? <agent.Icon /> : <FeatureIcon kind={editKind} />}
         {label}

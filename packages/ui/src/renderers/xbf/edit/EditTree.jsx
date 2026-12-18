@@ -1,3 +1,5 @@
+import { displayTitles, featureTitle } from "./i18n/ribbon.js";
+import { useCadText } from "./i18n/useCadText.js";
 import { useEffect, useRef, useState } from "react";
 import { Check, CircleAlert, LoaderCircle } from "lucide-react";
 import { ContextMenu, ContextMenuContent, ContextMenuItem, ContextMenuSeparator, ContextMenuTrigger } from "@cad/ui/primitives/context-menu";
@@ -11,7 +13,7 @@ import ErrorWords from "./ErrorWords.jsx";
 import { AssemblyIcon, FeatureIcon, MateTreeIcon, OriginIcon, ParametersIcon, PartIcon, PlaneIcon, SketchIcon } from "./featureIcons.jsx";
 import { buildFailure, nxPlane, repeatedNames, treeTitles } from "./nx.js";
 import { MassPropertiesIcon } from "./cadIcons.jsx";
-import { materialWords } from "../../../lib/materialWords.js";
+import { materialLabel } from "./i18n/materials.js";
 import { WORKSPACE_PRESS_CLASS } from "../../../lib/workspaceSurface.js";
 
 const UNIT_MARKS = Object.freeze({ mm: "mm", in: "in" });
@@ -36,15 +38,17 @@ function RowName({ text, className = "" }) {
 /** A row's name typed over in place, as SolidWorks' tree renames one: Enter or a click away keeps
  * it, Escape leaves it as it was (`onDone` given the name, or null). */
 function RenameInput({ value, onDone }) {
+  const t = useCadText();
   const [draft, setDraft] = useState(value);
   const done = useRef(false);
   const finish = text => { if (done.current) return; done.current = true; onDone(text); };
-  return <input value={draft} aria-label="Name" autoFocus spellCheck={false} maxLength={60}
+  return <input value={draft} aria-label={t("Name")} autoFocus spellCheck={false} maxLength={60}
     className="min-w-0 flex-1 rounded-sm border border-ring bg-background px-1 text-foreground outline-none"
     onFocus={event => event.currentTarget.select()} onChange={event => setDraft(event.currentTarget.value)}
     onClick={event => event.stopPropagation()} onDoubleClick={event => event.stopPropagation()}
     onKeyDown={event => {
       event.stopPropagation();
+      if (event.nativeEvent.isComposing || event.nativeEvent.keyCode === 229) return;
       if (event.key === "Enter") finish(draft);
       if (event.key === "Escape") finish(null);
     }}
@@ -62,10 +66,11 @@ function RenameInput({ value, onDone }) {
  */
 function Row({ id, depth, icon, title, detail = "", hint = "", expanded = null, onToggle = null, onActivate = null, selected, onSelect, onHover, muted = false, menu = null,
   slot = null, renaming = null, onRename = null, check = null, warn = null, author = null, role = "treeitem", drag = null }) {
+  const t = useCadText();
   const active = Boolean(id) && selected === id;
   const row = <TreeRowSurface as="div" dense depth={depth} active={active} role={role} aria-selected={role === "treeitem" ? active : undefined}
     aria-expanded={expanded === null ? undefined : expanded} tabIndex={-1}
-    title={warn ? `${BUILD_FAILED}: ${warn}` : hint || (detail ? `${title}: ${detail}` : title.length < LONG_NAME ? undefined : title)}
+    title={warn ? `${t(BUILD_FAILED)}: ${warn}` : hint || (detail ? `${title}: ${detail}` : title.length < LONG_NAME ? undefined : title)}
     className={`cursor-default select-none ${active ? ROW_SELECTED_CLASS : `text-foreground ${ROW_HOVER_CLASS}`}`}
     data-cad-edit-tree-row={id || title} data-cad-edit-bar-slot={slot ?? undefined}
     onClick={() => { if (id) onSelect(id); else onToggle?.(); }}
@@ -87,11 +92,11 @@ function Row({ id, depth, icon, title, detail = "", hint = "", expanded = null, 
     {renaming !== null && onRename ? <RenameInput value={renaming} onDone={onRename} />
       : <RowName text={title} className={muted ? "text-muted-foreground" : ""} />}
     {/* The alert card's warning icon, amber as the card draws a warning. */}
-    {warn && renaming === null ? <CircleAlert role="img" aria-label={BUILD_FAILED} className="size-3.5 shrink-0 text-warning" /> : null}
+    {warn && renaming === null ? <CircleAlert role="img" aria-label={t(BUILD_FAILED)} className="size-3.5 shrink-0 text-warning" /> : null}
     {/* The timeline's 6px dot; the box around it takes no room of its own, so the pointer finds it more easily. */}
-    {author ? <TooltipHint content={AUTHOR_WORDS[author]} side="top">
+    {author ? <TooltipHint content={t(AUTHOR_WORDS[author])} side="top">
       <span className="-m-1 ml-auto flex shrink-0 p-1">
-        <span role="img" aria-label={AUTHOR_WORDS[author]} data-cad-edit-tree-author={author} className={`size-1.5 rounded-full ${AUTHOR_DOT_CLASS[author]}`} />
+        <span role="img" aria-label={t(AUTHOR_WORDS[author])} data-cad-edit-tree-author={author} className={`size-1.5 rounded-full ${AUTHOR_DOT_CLASS[author]}`} />
       </span>
     </TooltipHint> : null}
   </TreeRowSurface>;
@@ -101,7 +106,7 @@ function Row({ id, depth, icon, title, detail = "", hint = "", expanded = null, 
     <ContextMenuContent className="w-44">
       {menu.map(item => [item.separatorBefore ? <ContextMenuSeparator key={`${item.id}:separator`} /> : null,
         <ContextMenuItem key={item.id} disabled={item.disabled} variant={item.destructive ? "destructive" : "default"} onSelect={item.onSelect}>
-          {item.label}
+          {t(item.label)}
         </ContextMenuItem>])}
     </ContextMenuContent>
   </ContextMenu>;
@@ -114,11 +119,12 @@ function Row({ id, depth, icon, title, detail = "", hint = "", expanded = null, 
  * would go (`slotAt`: the place under the pointer); `onMove` places it.
  */
 function RollbackBar({ index, count, label, disabled, slotAt, onPreview, onMove }) {
+  const t = useCadText();
   const drag = useRef(null);
   const place = target => Math.max(1, Math.min(count, target));
-  return <div role="slider" aria-label="Rollback bar" aria-orientation="vertical" aria-valuemin={1} aria-valuemax={count}
+  return <div role="slider" aria-label={t("Rollback bar")} aria-orientation="vertical" aria-valuemin={1} aria-valuemax={count}
     aria-valuenow={index} aria-valuetext={label} aria-disabled={disabled || undefined} tabIndex={disabled ? -1 : 0}
-    title="Rollback bar: drag it up to see the part as it was there"
+    title={t("Rollback bar: drag it up to see the part as it was there")}
     className={`group flex h-3 shrink-0 touch-none items-center px-2 focus-visible:outline-none ${disabled ? "cursor-default opacity-50" : "cursor-grab active:cursor-grabbing"}`}
     data-cad-edit-rollback-bar=""
     onPointerDown={event => {
@@ -161,11 +167,12 @@ function RollbackBar({ index, count, label, disabled, slotAt, onPreview, onMove 
  * Expressions, which NX lists above the model's history. A button, as the tree's rows are not.
  */
 function HeadFold({ depth, icon, title, expanded, onToggle }) {
+  const t = useCadText();
   return <TreeRowSurface as="button" type="button" dense depth={depth} aria-expanded={expanded} data-cad-edit-tree-row={title} onClick={onToggle}
     className={`cursor-default select-none text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/45 ${ROW_HOVER_CLASS}`}>
     {/* The row is the button: its chevron only a mark. */}
     <TreeRowToggle mark open={expanded} />
-    {icon}<span className="truncate">{title}</span>
+    {icon}<span className="truncate">{t(title)}</span>
   </TreeRowSurface>;
 }
 
@@ -175,13 +182,14 @@ function HeadFold({ depth, icon, title, expanded, onToggle }) {
  * and commands to use by name.
  */
 function AddParameter({ edit, disabled }) {
+  const t = useCadText();
   const [open, setOpen] = useState(false);
   const [name, setName] = useState("");
   const [value, setValue] = useState("");
   const [error, setError] = useState("");
   const submit = async event => {
     event.preventDefault();
-    if (!name.trim() || !value.trim()) { setError("Type a name and a value."); return; }
+    if (!name.trim() || !value.trim()) { setError(t("Type a name and a value.")); return; }
     const reply = await edit.addParameter(name.trim(), value.trim());
     if (reply?.ok) { setOpen(false); setName(""); setValue(""); setError(""); }
     else setError(reply?.error || "");
@@ -189,21 +197,21 @@ function AddParameter({ edit, disabled }) {
   if (!open) {
     return <button type="button" disabled={disabled} onClick={() => setOpen(true)}
       className={`self-start rounded px-1 py-0.5 text-tiny text-muted-foreground hover:bg-accent/50 hover:text-foreground disabled:opacity-50 ${WORKSPACE_PRESS_CLASS}`}>
-      + Add expression
+      + {t("Add expression")}
     </button>;
   }
-  return <form onSubmit={submit} className="flex flex-col gap-1 py-1 pr-1" aria-label="Add expression">
+  return <form onSubmit={submit} className="flex flex-col gap-1 py-1 pr-1" aria-label={t("Add expression")}>
     <div className="flex items-center gap-1">
-      <input value={name} onChange={event => { setName(event.target.value); setError(""); }} placeholder="NAME" aria-label="Parameter name" autoFocus
+      <input value={name} onChange={event => { setName(event.target.value); setError(""); }} placeholder={t("NAME")} aria-label={t("Parameter name")} autoFocus
         className="h-6 min-w-0 flex-1 rounded border border-border bg-background px-1.5 text-tiny uppercase text-foreground outline-none focus:border-ring" />
       <span className="text-tiny text-muted-foreground">=</span>
-      <input value={value} onChange={event => { setValue(event.target.value); setError(""); }} placeholder="Value" aria-label="Parameter value" inputMode="decimal"
+      <input value={value} onChange={event => { setValue(event.target.value); setError(""); }} placeholder={t("Value")} aria-label={t("Parameter value")} inputMode="decimal"
         className="h-6 w-16 rounded border border-border bg-background px-1.5 text-tiny tabular-nums text-foreground outline-none focus:border-ring" />
     </div>
     {error ? <ErrorWords error={error} className="leading-4" aria-live="polite" /> : null}
     <div className="flex justify-end gap-1">
-      <Button type="button" variant="ghost" size="xs" onClick={() => { setOpen(false); setError(""); }}>Cancel</Button>
-      <Button type="submit" size="xs" disabled={disabled}>Add</Button>
+      <Button type="button" variant="ghost" size="xs" onClick={() => { setOpen(false); setError(""); }}>{t("Cancel")}</Button>
+      <Button type="submit" size="xs" disabled={disabled}>{t("Add")}</Button>
     </div>
   </form>;
 }
@@ -215,15 +223,16 @@ function AddParameter({ edit, disabled }) {
  * list as a panel (`ExpressionsPanel.jsx`).
  */
 export function ExpressionRows({ edit }) {
+  const t = useCadText();
   const params = edit.state?.params || [];
   const disabled = edit.saving || edit.status !== "ready";
   return <>
-    {edit.status === "reading" ? <span className="flex items-center gap-1 py-1 text-tiny text-foreground"><LoaderCircle className="size-3.5 shrink-0 animate-spin" aria-hidden="true" />Reading the part</span>
-      : params.length === 0 ? <span className="py-1 text-tiny text-muted-foreground">No expressions yet.</span>
+    {edit.status === "reading" ? <span className="flex items-center gap-1 py-1 text-tiny text-foreground"><LoaderCircle className="size-3.5 shrink-0 animate-spin" aria-hidden="true" />{t("Reading the part")}</span>
+      : params.length === 0 ? <span className="py-1 text-tiny text-muted-foreground">{t("No expressions yet.")}</span>
         : params.map(param => <div key={param.id} className="flex min-h-7 items-center justify-between gap-2 py-0.5 pr-1">
           <span className="truncate text-tiny text-foreground/80">{sizeName(param.name)}</span>
           <span className="flex shrink-0 items-center gap-1">
-            <FileSheetValueInput value={param.text} ariaLabel={`${sizeName(param.name)} value`} disabled={disabled}
+            <FileSheetValueInput value={param.text} ariaLabel={t("{label} value", { label: sizeName(param.name) })} disabled={disabled}
               onValueCommit={draft => { const text = String(draft).trim(); if (text && text !== String(param.text)) edit.change({ literal: param.id, text }); }} />
             <span className="w-4 text-tiny text-muted-foreground">{UNIT_MARKS[param.unit] || param.unit || ""}</span>
           </span>
@@ -253,6 +262,7 @@ export function ExpressionRows({ edit }) {
  *   tree: ReturnType<typeof import("./editMode.js").featureTree>, onEditSketch?: (sketch: object) => void }} props
  */
 export default function EditTree({ edit, tree, onEditSketch = () => {}, onOpenPart = null, backTo = null }) {
+  const t = useCadText();
   const [open, setOpen] = useState(() => new Set(["mates", "datum"]));
   // A row says when the pointer leaves it, but one that goes away under the pointer (folded, the tree swapped for a
   // panel or rebuilt) says nothing: the plane it drew stays on the model until something clears it. So while a row is
@@ -296,7 +306,7 @@ export default function EditTree({ edit, tree, onEditSketch = () => {}, onOpenPa
   const reordering = useRef(null);
   const disabled = edit.saving || edit.status !== "ready";
   const rowProps = { selected: edit.selected, onSelect: edit.select, onHover: edit.hover };
-  const name = sizeName(edit.state?.name || "") || "Part";
+  const name = sizeName(edit.state?.name || "") || t("Part");
   // The feature a failed build stopped in, to be marked: the one with the line the engine says it stopped at, or with the call into the helper that did.
   const failure = buildFailure(tree, edit.error, edit.failure);
   // A row's menu, in NX's words and order: Edit Feature on a feature a command made, Edit Sketch
@@ -313,8 +323,12 @@ export default function EditTree({ edit, tree, onEditSketch = () => {}, onOpenPa
   const rolled = rolledBack(tree, edit.bar);
   const partItems = tree.assembly ? [] : tree.features;
   // Each row's title as SolidWorks' design tree numbers it (Boss-Extrude2), a part's own or each of an assembly's.
-  const titles = treeTitles(tree);
-  const titleOf = row => titles.get(row.id) || row.title;
+  const titles = displayTitles(t, treeTitles(tree), tree, edit.state);
+  const titleOf = row => {
+    const title = titles.get(row.id) || row.title;
+    return t.zh && edit.sketch?.created && title === edit.sketch.name && row.file === edit.sketch.file
+      && row.line === edit.sketch.line ? featureTitle(title) : title;
+  };
   // A script variable every feature shares is left off the rows; one that differs tells them apart.
   const repeated = repeatedNames(tree);
   const barAt = barIndex(tree, edit.bar);
@@ -341,7 +355,7 @@ export default function EditTree({ edit, tree, onEditSketch = () => {}, onOpenPa
   const authorAt = id => authorOf(edit.state?.authors, id);
   const sketchRow = (sketch, depth, own = null, muted = false, author = null) => (
     <Row key={sketch.id} id={sketch.id} depth={depth} icon={muted ? greyed(<SketchIcon />) : <SketchIcon />} muted={muted}
-      title={titleOf(sketch)} detail={sketch.plane && sketch.plane !== "Plane" ? `${nxPlane(sketch.plane)}${sketch.offset ? `, ${sketch.offset} ${edit.state?.units || ""}`.trimEnd() : ""}` : ""}
+      title={titleOf(sketch)} detail={sketch.plane && sketch.plane !== "Plane" ? `${t(nxPlane(sketch.plane))}${sketch.offset ? `, ${sketch.offset} ${edit.state?.units || ""}`.trimEnd() : ""}` : ""}
       slot={own ? partItems.findIndex(each => each.id === own.id) : null} author={author} drag={own ? dragOf(own.id) : null}
       onActivate={disabled ? null : () => onEditSketch(sketch)} warn={failure?.id === sketch.id ? failure.why : null}
       {...(sketch.constrained ? renamingOf(sketch.id, sketch.title, { sketch: { file: sketch.file, line: sketch.line }, title: sketch.title }) : {})}
@@ -369,19 +383,22 @@ export default function EditTree({ edit, tree, onEditSketch = () => {}, onOpenPa
     },
     onPointerCancel: () => { reordering.current = null; setMoving(null); },
   });
+  const planeWords = feature => planeDetail(feature, edit.state?.units || "")
+    .replace(/^(Face|(?:Front|Top|Right) Plane)(?=,)/, from => t(from))
+    .replace(/, ([^,]+)° about ([XY])$/, (_, angle, axis) => ", " + t("{angle}° about {axis}", { angle, axis }));
   const featureRows = (feature, depth) => {
     const out = rolled.has(feature.id);
     const author = authorAt(feature.id);
     if (feature.kind === "Sketch") return [sketchRow(feature.sketch, depth, feature, out, author)];
     const branch = Boolean(feature.sketch);
     const expanded = open.has(feature.id);
-    const detail = feature.suppressed ? "Suppressed" : feature.kind === "Plane" ? planeDetail(feature, edit.state?.units || "")
+    const detail = feature.suppressed ? t("Suppressed") : feature.kind === "Plane" ? planeWords(feature)
       : [repeated.has(feature.id) ? "" : feature.name, feature.count > 1 ? `×${feature.count}` : ""].filter(Boolean).join(" ");
     const grey = feature.suppressed || out;
     const slot = partItems.findIndex(each => each.id === feature.id);
     return [
       <Row key={feature.id} id={feature.id} depth={depth} title={titleOf(feature)} detail={detail} muted={grey}
-        check={{ checked: !feature.suppressed, disabled: busy, label: `${titleOf(feature)}: ${feature.suppressed ? "suppressed" : "active"}`,
+        check={{ checked: !feature.suppressed, disabled: busy, label: `${titleOf(feature)}: ${t(feature.suppressed ? "suppressed" : "active")}`,
           onChange: active => void edit.suppress(feature.id, tree, !active) }}
         icon={grey ? greyed(<FeatureIcon kind={feature.kind} />) : <FeatureIcon kind={feature.kind} />}
         expanded={branch ? expanded : null} onToggle={branch ? toggle(feature.id) : null} slot={slot < 0 ? null : slot}
@@ -401,7 +418,7 @@ export default function EditTree({ edit, tree, onEditSketch = () => {}, onOpenPa
     return below ? Number(below.getAttribute("data-cad-edit-bar-slot")) : partItems.length;
   };
   const bar = partItems.length > 1 && edit.status === "ready" ? <RollbackBar key="rollback-bar" index={barAt} count={partItems.length}
-    label={barAt >= partItems.length ? "At the end" : `Above ${titleOf(partItems[barAt])}`} disabled={busy}
+    label={barAt >= partItems.length ? t("At the end") : t("Above {name}", { name: titleOf(partItems[barAt]) })} disabled={busy}
     slotAt={slotAt} onPreview={setDragged}
     onMove={index => void edit.rollTo(index >= partItems.length ? null : partItems[index].id)} /> : null;
   // Where a dragged bar would go, drawn faintly until it is let go; it takes no room, so the rows
@@ -438,7 +455,7 @@ export default function EditTree({ edit, tree, onEditSketch = () => {}, onOpenPa
   const datum = tree.assembly ? "assembly-datum" : "datum";
   const opensAlone = component => Boolean((component.document || component.step) && onOpenPart);
   const mateRows = () => (mates.length ? [
-    <Row key="mates" id="mates" depth={1} icon={<MateTreeIcon />} title="Mates" expanded={open.has("mates")} onToggle={toggle("mates")} {...rowProps} />,
+    <Row key="mates" id="mates" depth={1} icon={<MateTreeIcon />} title={t("Mates")} expanded={open.has("mates")} onToggle={toggle("mates")} {...rowProps} />,
     ...(open.has("mates") ? mates.map(mate => <Row key={mate.label} id={`mate:${mate.label}`} depth={2} icon={<MateTreeIcon />}
       title={`${mate.name} (${mate.parts.join(", ")})`} {...rowProps}
       menu={[{ id: "delete", label: "Delete", disabled: busy, onSelect: () => void edit.mate({ delete: mate.label }) }]} />) : []),
@@ -446,7 +463,7 @@ export default function EditTree({ edit, tree, onEditSketch = () => {}, onOpenPa
   return <div ref={treeRef} className="flex flex-col px-1 py-1" data-cad-edit-tree="" onKeyDown={onKeyDown}>
     {backTo ? <button type="button" className="flex h-7 shrink-0 items-center gap-1.5 rounded-md px-1 text-left text-tiny text-muted-foreground hover:bg-accent/50 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/45"
       onClick={backTo.open} data-cad-edit-back="">
-      <AssemblyIcon /><span className="truncate">{`Back to ${backTo.title}`}</span>
+      <AssemblyIcon /><span className="truncate">{t("Back to {name}", { name: backTo.title })}</span>
     </button> : null}
     {/* The part's own menu: its Edit Object Display and its Measure Bodies, in the toolbar's words. */}
     <Row id="" depth={0} role="none" icon={tree.assembly ? <AssemblyIcon /> : <PartIcon />} title={name} {...rowProps}
@@ -454,17 +471,17 @@ export default function EditTree({ edit, tree, onEditSketch = () => {}, onOpenPa
         { id: "mass", label: "Mass Properties", disabled: busy, onSelect: () => edit.inspect("mass") }]} />
     {/* The part's named sizes, as NX's User Expressions holds them: folded, above the tree. */}
     <HeadFold depth={1} icon={<ParametersIcon />} title="Equations" expanded={open.has("expressions")} onToggle={toggle("expressions")} />
-    {open.has("expressions") ? <div role="group" aria-label="Equations" className="flex flex-col pb-1" style={{ paddingLeft: treeRowPadding(2) }}>
+    {open.has("expressions") ? <div role="group" aria-label={t("Equations")} className="flex flex-col pb-1" style={{ paddingLeft: treeRowPadding(2) }}>
       <ExpressionRows edit={edit} />
     </div> : null}
-    <div role="tree" aria-label="FeatureManager design tree" className="flex flex-col">
+    <div role="tree" aria-label={t("FeatureManager design tree")} className="flex flex-col">
       {/* The part's material, as SolidWorks' tree lists it above the planes: Edit Material opens Mass Properties' picker. */}
       {!tree.assembly ? <Row id="material" depth={1} icon={<MassPropertiesIcon className="size-4" />}
-        title={materialWords(edit.state?.materialName) || "Material <not specified>"} onActivate={() => edit.inspect("mass")}
+        title={materialLabel(t, edit.state?.materialName) || t("Material <not specified>")} onActivate={() => edit.inspect("mass")}
         menu={[{ id: "edit-material", label: "Edit Material", disabled: busy, onSelect: () => edit.inspect("mass") }]} {...rowProps} /> : null}
       {/* The Origin and its planes, before the features. */}
-      <Row id="origin" depth={1} icon={<OriginIcon />} title="Origin" expanded={open.has(datum)} onToggle={toggle(datum)} {...rowProps} />
-      {open.has(datum) ? ORIGIN_PLANES.map(plane => <Row key={plane} id={`plane:${plane}`} depth={2} icon={<PlaneIcon />} title={nxPlane(plane)} {...rowProps} />) : null}
+      <Row id="origin" depth={1} icon={<OriginIcon />} title={t("Origin")} expanded={open.has(datum)} onToggle={toggle(datum)} {...rowProps} />
+      {open.has(datum) ? ORIGIN_PLANES.map(plane => <Row key={plane} id={`plane:${plane}`} depth={2} icon={<PlaneIcon />} title={t(nxPlane(plane))} {...rowProps} />) : null}
       {tree.assembly
         ? tree.components.flatMap(component => [
           // A part of the assembly opens on its own to be modeled, as SolidWorks' Open Part opens it.

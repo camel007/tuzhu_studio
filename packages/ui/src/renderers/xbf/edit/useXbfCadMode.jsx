@@ -13,6 +13,8 @@ import { editLayoutControl } from "./EditLayoutSwitch.jsx";
 import EditRibbon from "./EditRibbon.jsx";
 import EditSelectionBar from "./EditSelectionBar.jsx";
 import { featureAsk } from "./featureAsk.jsx";
+import { useCadText } from "./i18n/useCadText.js";
+import { featureTitle } from "./i18n/ribbon.js";
 import ImportedBody from "./ImportedBody.jsx";
 import AssemblyNotice from "./AssemblyNotice.jsx";
 import PreviewLayer from "./PreviewLayer.jsx";
@@ -151,6 +153,7 @@ export function useXbfEditLayout({ client, file, services, active, compact = fal
  */
 export function useXbfCadMode({ view, document, scene, tree, assembly, loading, updating, revision, selectedElementIds, setChosen, facts, toolMode,
   previewing, ensureSelect, setSelectFilter, viewportRef, lookAt, pickAt = null, isolated = false, isolatedLabels = EMPTY }) {
+  const t = useCadText();
   const host = useViewerHost();
   const file = view.file.path;
   const services = document.services;
@@ -214,8 +217,10 @@ export function useXbfCadMode({ view, document, scene, tree, assembly, loading, 
     const number = Number(chip.compact?.number);
     if (chip.glyph !== "face" || !Number.isSafeInteger(number)) return chip;
     const named = faceChipName({ target: { kind: "face", face: number } }, faces, partFeatures);
-    return named ? { ...chip, label: `${named.name} · face ${named.number}`, compact: named } : chip;
-  }) : chips), [faces, partFeatures]);
+    if (!named) return chip;
+    const compact = t.zh ? { ...named, name: featureTitle(named.name) } : named;
+    return { ...chip, label: t("{name} · face {number}", compact), compact };
+  }) : chips), [faces, partFeatures, t]);
 
   // ---- Select turned to what a command picks ----------------------------------------------------
   const changeSelectMode = useCallback((picks) => {
@@ -236,6 +241,11 @@ export function useXbfCadMode({ view, document, scene, tree, assembly, loading, 
   const selectedTreeSketch = treeSketch(editTree, edit.selected);
   const openTreeSketch = (sketch) => {
     const shown = sketchView(edit.state, sketch);
+    const sibling = !shown && sketch.constrained && edit.state?.sketches?.some(view => view.file === sketch.file && view.line === sketch.line);
+    if (sibling) {
+      edit.openSketch({ error: "This script creates several sketches at one location. The selected sketch could not be matched. Check its name in the script." });
+      return;
+    }
     edit.openSketch(shown || { error: notASketch(sketch.title), redraw: { title: sketch.title, file: sketch.file, line: sketch.line } });
   };
   const sketchOnPlane = plane => void edit.startSketch(plane, nextSketchName(editTree), edit.planeOffset);
@@ -331,8 +341,8 @@ export function useXbfCadMode({ view, document, scene, tree, assembly, loading, 
     featureOf: faceRow ? pick => (pick.kind === "face" ? faceRow.id : null) : null }) : EMPTY;
   const rowChosen = barPicks.length === 1 && barPicks[0].kind === "feature" ? barPicks[0] : null;
   // A feature chosen in the design tree goes as its statement in the script (`featureAsk`), its chip's X letting go of it.
-  const featureCarried = useMemo(() => (rowChosen ? featureAsk({ state: edit.state, tree: editTree, pick: rowChosen, onRemove: dropFeature }) : null),
-    [rowChosen, edit.state, editTree, dropFeature]);
+  const featureCarried = useMemo(() => (rowChosen ? featureAsk({ t, state: edit.state, tree: editTree, pick: rowChosen, onRemove: dropFeature }) : null),
+    [rowChosen, edit.state, editTree, dropFeature, t]);
   const rowEdited = rowChosen || faceRow;
   // The bar beside a feature chosen is put away by Escape, the feature staying selected.
   const featureBarShown = barActions.length > 0 && rowChosen !== null;
@@ -401,7 +411,7 @@ export function useXbfCadMode({ view, document, scene, tree, assembly, loading, 
     if (sketch?.constrained) items.push({ id: "edit-sketch", label: "Edit Sketch", disabled: held, onSelect: () => openTreeSketch(sketch) });
     if (scene?.elementGeometry(hit.id)?.surface?.type === "plane") items.push({ id: "normal-to", label: "Normal To", onSelect: () => lookAt(hit.id) });
     if (!assembly) items.push({ id: "appearance", label: "Appearance", disabled: held, onSelect: () => edit.inspect("appearance") });
-    return items;
+    return items.map(item => ({ ...item, label: t(item.label) }));
   };
 
   // ---- Escape, innermost first ------------------------------------------------------------------
@@ -469,8 +479,8 @@ export function useXbfCadMode({ view, document, scene, tree, assembly, loading, 
   } : null), [openFile, file, assemblyTitle, services]);
   const backTo = useMemo(() => {
     const from = openFile ? openedFrom(services.preferences, file) : null;
-    return from ? { title: from.title, open: () => openFile(from.file) } : null;
-  }, [openFile, file, services.preferences]);
+    return from ? { title: from.title === "the assembly" ? t(from.title) : from.title, open: () => openFile(from.file) } : null;
+  }, [openFile, file, services.preferences, t]);
 
   // ---- the frame --------------------------------------------------------------------------------
   // The place beside the design tree where an open command's or sketch's panel floats in a card of its own.
@@ -509,7 +519,7 @@ export function useXbfCadMode({ view, document, scene, tree, assembly, loading, 
     quickEditAsked: cad ? asked : null,
     // The edit chrome's icons, and the CAD workspace's Select and Measure, are drawn from the generator's sprite, which the frame mounts once.
     iconSprite: <NxIconSprite />,
-    layoutControl: editable && !layout.hosted ? editLayoutControl({ value: layout.layout, onChange: layout.setLayout, disabled: layoutHeld }) : null,
+    layoutControl: editable && !layout.hosted ? editLayoutControl({ value: layout.layout, onChange: layout.setLayout, disabled: layoutHeld }, t) : null,
     ribbon: editing ? (stripTools, shown) => <EditRibbon tools={stripTools} view={shown} edit={edit} onCommand={startEditCommand} onSketch={startSketchCommand}
       sketchLabel={selectedTreeSketch ? "Edit Sketch" : "Sketch"} canOpenParts={Boolean(openPart)} onNormalTo={normalTarget ? edit.lookNormalTo : null} /> : null,
     leftDock: editing ? <EditBrowser edit={editWithRows} names={editNames} tree={editTree} references={references} onEditSketch={openTreeSketch}
@@ -556,7 +566,7 @@ export function useXbfCadMode({ view, document, scene, tree, assembly, loading, 
   // The rollback bar's body, a document of its own the renderer opens by its id in the part's place while the bar is up.
   const rollback = editing && typeof edit.bar?.document?.id === "string" ? edit.bar.document.id : "";
   /** The bar's body is gone from the engine (it answered 404 for it): the bar is rolled to the end, and the part says why. */
-  const rollbackGone = () => { if (rollback) edit.dropBar(ROLLBACK_GONE); };
+  const rollbackGone = () => { if (rollback) edit.dropBar(t(ROLLBACK_GONE)); };
   // The dimensions layer only while it has something to draw: a feature's sizes, a plane or the origin, or a choice to make.
   const dimensionsShown = dimensions.length > 0 || planes.length > 0 || Boolean(origin) || Boolean(edit.choice);
 

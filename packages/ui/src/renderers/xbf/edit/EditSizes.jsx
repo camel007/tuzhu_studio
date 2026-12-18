@@ -5,6 +5,8 @@ import { ConfirmButtons } from "./ConfirmButtons.jsx";
 import { withUnit } from "./editMode.js";
 import { FeatureIcon } from "./featureIcons.jsx";
 import { EDIT_TEXT_CLASSES } from "./editText.js";
+import { useCadText } from "./i18n/useCadText.js";
+import { featureTitle } from "./i18n/ribbon.js";
 
 /**
  * The sizes of a feature's row, labelled as the row has them: two of one label told apart by
@@ -33,6 +35,7 @@ export const sharedFiles = (rows, file) => [...new Set(rows.flatMap(row => row.f
  * @param {{ edit: ReturnType<typeof import("./useEditMode.js").useEditMode> }} props
  */
 export default function EditSizes({ edit }) {
+  const t = useCadText();
   const editing = edit.editing;
   const row = (edit.state?.rows || []).find(each => each.key === editing?.row) || null;
   const rows = sizeRows(row);
@@ -54,7 +57,13 @@ export default function EditSizes({ edit }) {
     return () => clearTimeout(timer);
   }, [previewKey, previewSizes, previewFeature]);
   if (!editing || !row) return null;
-  const title = editing.title || "Edit Feature";
+  const named = edit.state?.features?.find(feature => feature.key === editing.id)?.named;
+  const title = (t.zh && !named ? featureTitle(editing.title) : editing.title) || t("Edit Feature");
+  // Keep the original label for the history note. Only the displayed dimension is localized.
+  const label = each => {
+    const raw = row.inputs[each.index].label;
+    return raw ? t(raw) + each.label.slice(raw.length) : each.label;
+  };
   const changed = rows.filter(each => String(values[each.index] ?? "").trim() !== each.display);
   const shared = sharedFiles(rows, row.file);
   const ok = async () => {
@@ -71,21 +80,22 @@ export default function EditSizes({ edit }) {
     <div className="flex items-center gap-1.5 border-b border-border px-2 py-1.5">
       <FeatureIcon kind={editing.kind || "Extrude"} />
       <h2 className="min-w-0 flex-1 truncate text-xs font-normal leading-4 text-foreground">{title}</h2>
-      <button type="button" aria-label="Close" title="Close" disabled={edit.saving} onClick={edit.close}
+      <button type="button" aria-label={t("Close")} title={t("Close")} disabled={edit.saving} onClick={edit.close}
         className="flex size-6 shrink-0 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-accent/50 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/45 disabled:opacity-50 [&_svg]:size-3.5">
         <X aria-hidden="true" />
       </button>
     </div>
     {shared.length ? <p role="note" className={`${EDIT_TEXT_CLASSES} pt-1.5`}>
-      Some sizes are in {shared.join(" and ")}. Changing them changes every part that uses {shared.length > 1 ? "those files" : "it"}.</p> : null}
+      {t(shared.length > 1 ? "Some sizes are in {files}. Changing them changes every part that uses those files."
+        : "Some sizes are in {files}. Changing them changes every part that uses it.", { files: shared.join(t(" and ")) })}</p> : null}
     <div className="py-1">
-      {rows.map(each => <FileSheetControlRow key={each.index} label={each.label} trailing={<span className="flex shrink-0 items-center gap-1">
-        <FileSheetValueInput value={values[each.index] ?? ""} ariaLabel={each.label} disabled={edit.saving}
+      {rows.map(each => <FileSheetControlRow key={each.index} label={label(each)} trailing={<span className="flex shrink-0 items-center gap-1">
+        <FileSheetValueInput value={values[each.index] ?? ""} ariaLabel={label(each)} disabled={edit.saving}
           onValueCommit={draft => setValues(current => ({ ...current, [each.index]: String(draft).trim() }))} />
-        <span className="w-4 text-tiny text-muted-foreground">{each.unit}</span>
+        <span className="w-4 text-tiny text-muted-foreground">{t(each.unit)}</span>
       </span>} />)}
     </div>
-    {edit.saving ? <p className={`${EDIT_TEXT_CLASSES} pb-2`} aria-live="polite">Applying</p> : null}
+    {edit.saving ? <p className={`${EDIT_TEXT_CLASSES} pb-2`} aria-live="polite">{t("Applying")}</p> : null}
     <ConfirmButtons onOk={() => void ok()} onCancel={edit.close} busy={edit.saving} className="border-t border-border px-2 py-2" />
   </div>;
 }

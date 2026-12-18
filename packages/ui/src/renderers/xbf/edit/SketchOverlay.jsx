@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { useCadText } from "./i18n/useCadText.js";
 import { Check, X } from "lucide-react";
 import { transitionCameraToViewPreset } from "../../kit/camera/runtimeCamera.js";
 import { requestSceneFrame } from "../../kit/viewport/sceneFrames.js";
@@ -69,6 +70,7 @@ const rounded = (place, units) => {
 
 /** SolidWorks' Modify box: a dimension's value, typed over; Enter keeps it, Escape leaves it. */
 function ModifyBox({ box, onDone }) {
+  const t = useCadText();
   const [draft, setDraft] = useState(box.value);
   const inputRef = useRef(null);
   // A value to type over is selected; a size being typed (`typing`) goes on after its first key.
@@ -85,17 +87,17 @@ function ModifyBox({ box, onDone }) {
   }, []);
   const commit = () => { const text = String(draft).trim(); onDone(text || null); };
   return <form className="pointer-events-auto absolute z-30 flex items-center gap-1 rounded-md border border-border bg-background py-0.5 pl-1.5 pr-0.5 shadow-md"
-    style={{ left: box.x, top: box.y, transform: "translate(-50%, -50%)" }} role="dialog" aria-label="Modify"
+    style={{ left: box.x, top: box.y, transform: "translate(-50%, -50%)" }} role="dialog" aria-label={t("Modify")}
     onSubmit={event => { event.preventDefault(); commit(); }}
     onPointerDown={event => event.stopPropagation()}>
-    <input ref={inputRef} value={draft} aria-label="Value" inputMode="decimal" spellCheck={false}
+    <input ref={inputRef} value={draft} aria-label={t("Value")} aria-description={box.hint ? t(box.hint) : undefined} inputMode="decimal" spellCheck={false}
       className="w-20 bg-transparent text-tiny tabular-nums text-foreground outline-none"
       onChange={event => setDraft(event.target.value)}
       onKeyDown={event => { if (event.key === "Escape") { event.preventDefault(); event.stopPropagation(); onDone(null); } }} />
-    {box.unit ? <span className="text-tiny text-muted-foreground">{box.unit}</span> : null}
-    {box.hint ? <span className="text-tiny text-muted-foreground">{box.hint}</span> : null}
-    <button type="submit" aria-label="OK" className={`flex size-5 items-center justify-center rounded text-foreground hover:bg-accent/50 ${WORKSPACE_PRESS_CLASS}`}><Check className="size-3" aria-hidden="true" /></button>
-    <button type="button" aria-label="Cancel" className={`flex size-5 items-center justify-center rounded text-muted-foreground hover:bg-accent/50 ${WORKSPACE_PRESS_CLASS}`} onClick={() => onDone(null)}>
+    {box.unit ? <span className="text-tiny text-muted-foreground">{box.unit === "deg" ? t("deg") : box.unit}</span> : null}
+    {box.hint ? <span className="text-tiny text-muted-foreground">{t(box.hint)}</span> : null}
+    <button type="submit" aria-label={t("OK")} className={`flex size-5 items-center justify-center rounded text-foreground hover:bg-accent/50 ${WORKSPACE_PRESS_CLASS}`}><Check className="size-3" aria-hidden="true" /></button>
+    <button type="button" aria-label={t("Cancel")} className={`flex size-5 items-center justify-center rounded text-muted-foreground hover:bg-accent/50 ${WORKSPACE_PRESS_CLASS}`} onClick={() => onDone(null)}>
       <X className="size-3" aria-hidden="true" />
     </button>
   </form>;
@@ -119,6 +121,7 @@ function ModifyBox({ box, onDone }) {
  *   edit: ReturnType<typeof import("./useEditMode.js").useEditMode>, units: string }} props
  */
 export default function SketchOverlay({ viewport, edit, units, modelEdgeAt = null, place = null }) {
+  const t = useCadText();
   const canvasRef = useRef(null);
   const [box, setBox] = useState(null);
   const sketch = edit.sketch;
@@ -126,7 +129,7 @@ export default function SketchOverlay({ viewport, edit, units, modelEdgeAt = nul
   const placements = useRef(new Map());
   // What the layer's handlers read when they run: the latest of everything.
   const live = useRef(null);
-  live.current = { sketch, tool: edit.sketchTool, selection: edit.sketchSelection, construction: edit.construction, units, edit, box,
+  live.current = { t, sketch, tool: edit.sketchTool, selection: edit.sketchSelection, construction: edit.construction, units, edit, box,
     settings: edit.sketchSettings, modelEdgeAt, place };
   // A switch to another tool lets go of an arc asked for the next piece of a chain.
   useEffect(() => {
@@ -494,7 +497,8 @@ export default function SketchOverlay({ viewport, edit, units, modelEdgeAt = nul
             context.stroke();
           }
           if (readout) {
-            const mark = { horizontal: "H", vertical: "V", parallel: "∥", perpendicular: "⊥" }[readout.relation];
+            const mark = { horizontal: current.t.zh ? current.t("Horizontal") : "H", vertical: current.t.zh ? current.t("Vertical") : "V",
+              parallel: "∥", perpendicular: "⊥" }[readout.relation];
             const text = mark ? `${readout.text}  ${mark}` : readout.text;
             context.textAlign = "left";
             context.fillStyle = colors.label;
@@ -524,6 +528,7 @@ export default function SketchOverlay({ viewport, edit, units, modelEdgeAt = nul
 
     // The stroke drawn as it would be with the pointer here, and what to say beside the pointer.
     const previewStroke = (tool, placed, cursor, landing, path) => {
+      const { t } = live.current;
       const fmt = value => formatValue(value, live.current.units, "length");
       if (!placed.length) return null;
       const [first, second] = placed;
@@ -542,7 +547,8 @@ export default function SketchOverlay({ viewport, edit, units, modelEdgeAt = nul
         const corners = threePointRectangle(first, second, cursor);
         if (!corners) { path([first, second]); return null; }
         path([first, second, corners.opposite, corners.fourth], true);
-        return { text: `${fmt(Math.hypot(second[0] - first[0], second[1] - first[1]))} x ${fmt(Math.hypot(corners.fourth[0] - first[0], corners.fourth[1] - first[1]))}` };
+        return { text: t("{width} x {height}", { width: fmt(Math.hypot(second[0] - first[0], second[1] - first[1])),
+          height: fmt(Math.hypot(corners.fourth[0] - first[0], corners.fourth[1] - first[1])) }) };
       }
       if (tool === "perimeter_circle") {
         if (!second) { path([first, cursor]); return null; }
@@ -561,13 +567,13 @@ export default function SketchOverlay({ viewport, edit, units, modelEdgeAt = nul
         const radius = Math.abs((cursor[0] - other[0]) * n[0] + (cursor[1] - other[1]) * n[1]);
         const angle = Math.atan2(along[1], along[0]);
         path([...circlePoints(end, radius, angle - Math.PI / 2, Math.PI), ...circlePoints(other, radius, angle + Math.PI / 2, Math.PI)], true);
-        return { text: `${fmt(radius * 2)} wide` };
+        return { text: t("{width} wide", { width: fmt(radius * 2) }) };
       }
       if (tool === "rectangle" || tool === "center_rectangle") {
         const [x0, y0, x1, y1] = tool === "rectangle" ? [first[0], first[1], cursor[0], cursor[1]]
           : [2 * first[0] - cursor[0], 2 * first[1] - cursor[1], cursor[0], cursor[1]];
         path([[x0, y0], [x1, y0], [x1, y1], [x0, y1]], true);
-        return { text: `${fmt(Math.abs(x1 - x0))} x ${fmt(Math.abs(y1 - y0))}` };
+        return { text: t("{width} x {height}", { width: fmt(Math.abs(x1 - x0)), height: fmt(Math.abs(y1 - y0)) }) };
       }
       if (tool === "circle") {
         const radius = Math.hypot(cursor[0] - first[0], cursor[1] - first[1]);
@@ -603,7 +609,7 @@ export default function SketchOverlay({ viewport, edit, units, modelEdgeAt = nul
       if (tool === "polygon") {
         const sides = polygonSides(live.current.settings?.polygonSides);
         path(polygonCorners(first, cursor, sides), true);
-        return { text: `${sides} sides, R${fmt(Math.hypot(cursor[0] - first[0], cursor[1] - first[1]))}` };
+        return { text: t("{sides} sides, R{radius}", { sides, radius: fmt(Math.hypot(cursor[0] - first[0], cursor[1] - first[1])) }) };
       }
       if (tool === "slot") {
         if (!second) { path([first, cursor]); return { text: fmt(Math.hypot(cursor[0] - first[0], cursor[1] - first[1])) }; }
@@ -613,7 +619,7 @@ export default function SketchOverlay({ viewport, edit, units, modelEdgeAt = nul
         const radius = Math.abs((cursor[0] - first[0]) * n[0] + (cursor[1] - first[1]) * n[1]);
         const angle = Math.atan2(along[1], along[0]);
         path([...circlePoints(second, radius, angle - Math.PI / 2, Math.PI), ...circlePoints(first, radius, angle + Math.PI / 2, Math.PI)], true);
-        return { text: `${fmt(radius * 2)} wide` };
+        return { text: t("{width} wide", { width: fmt(radius * 2) }) };
       }
       return null;
     };

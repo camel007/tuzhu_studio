@@ -1,3 +1,4 @@
+import { useCadText } from "./i18n/useCadText.js";
 import { cn } from "@cad/ui/utils";
 import { AlertDisclosure } from "../../kit/status/ViewerAlertCard.jsx";
 import { errorWords } from "./editMode.js";
@@ -12,9 +13,10 @@ import { errorWords } from "./editMode.js";
  * @param {{ error: string, className?: string, children?: import("react").ReactNode }} props
  */
 export default function ErrorWords({ error, className, children = null, ...props }) {
+  const t = useCadText();
   const { why, details } = errorWords(error);
   return <div className={cn("flex min-w-0 flex-col items-start gap-1.5 text-tiny text-destructive", className)} {...props}>
-    {why}
+    {t(why)}
     {details ? <AlertDisclosure details={details} className="w-full min-w-0 text-muted-foreground" /> : null}
     {children}
   </div>;

@@ -1,3 +1,4 @@
+import { useCadText } from "./i18n/useCadText.js";
 import { useState } from "react";
 import {
   FileSheetControlRow,
@@ -46,45 +47,48 @@ const partOf = (item, components) => {
  *   onDeselect?: (id: string) => void }} props
  */
 export default function MatePanel({ edit, references, components = [], onDeselect }) {
+  const t = useCadText();
   const [type, setType] = useState("coincident");
   const [distance, setDistance] = useState("10");
   const [angle, setAngle] = useState("90");
   const [flip, setFlip] = useState(false);
   const picked = references.filter(reference => reference?.selectorType === "face" || reference?.selectorType === "edge");
   const items = selectionItems(picked);
-  const blocked = items.length < 1 ? "Pick a face or an edge on the part that stays."
+  const blocked = t(items.length < 1 ? "Pick a face or an edge on the part that stays."
     : items.length < 2 ? "Pick a face or an edge on the part that moves to it."
-      : items.length > 2 ? "A mate takes two picks: take one out." : "";
+      : items.length > 2 ? "A mate takes two picks: take one out." : "");
   const listed = items.map((item, index) => {
     const part = partOf(item, components);
-    return { key: picked[index]?.id || item.selector, label: `${selectionLabel(item)}${part ? ` of ${part}` : ""}${index === 1 ? ", moves" : ""}` };
+    const selection = t(selectionLabel(item));
+    const label = part ? t("{selection} of {part}", { selection, part }) : selection;
+    return { key: picked[index]?.id || item.selector, label: label + (index === 1 ? t(", moves") : "") };
   });
   const ok = async () => {
     const reply = await edit.mate({ type, selection: items, ...(type === "distance" ? { distance } : {}), ...(type === "angle" ? { angle } : {}),
       ...(flip && FLIPS.has(type) ? { flip: true } : {}) });
     if (reply?.ok) edit.stopInspecting();
   };
-  return <div role="dialog" aria-label="Mate" data-cad-mate="" className="flex shrink-0 flex-col"
+  return <div role="dialog" aria-label={t("Mate")} data-cad-mate="" className="flex shrink-0 flex-col"
     onKeyDown={event => { if (event.key === "Escape") { event.stopPropagation(); edit.stopInspecting(); } }}>
     <div className="flex items-center gap-1.5 border-b border-border px-2 py-1.5">
       <MateIcon className="size-5 shrink-0" />
-      <h2 className="min-w-0 flex-1 truncate text-xs font-normal leading-4 text-foreground">Assembly Constraints</h2>
+      <h2 className="min-w-0 flex-1 truncate text-xs font-normal leading-4 text-foreground">{t("Assembly Constraints")}</h2>
     </div>
-    <FileSheetSettingsSection title="Mate Selections" sectionId="mate-selections">
-      <SelectionBox items={listed} prompt={blocked} onClear={onDeselect ? item => onDeselect(item.key) : null} clearLabel="Remove" />
+    <FileSheetSettingsSection title={t("Mate Selections")} sectionId="mate-selections">
+      <SelectionBox items={listed} prompt={blocked} onClear={onDeselect ? item => onDeselect(item.key) : null} clearLabel={t("Remove")} />
       {items.length === 2 ? null : <p className={`${EDIT_TEXT_CLASSES} pb-1`} aria-live="polite">{blocked}</p>}
     </FileSheetSettingsSection>
-    <FileSheetSettingsSection title="Standard Mates" sectionId="mate-type">
-      <FileSheetSelectRow label="Mate" value={type} options={MATE_TYPES} onValueChange={setType} />
-      {type === "distance" ? <FileSheetControlRow label="Distance" trailing={<span className="flex shrink-0 items-center gap-1">
-        <FileSheetValueInput value={distance} ariaLabel="Distance" onValueCommit={draft => setDistance(String(draft).trim())} />
+    <FileSheetSettingsSection title={t("Standard Mates")} sectionId="mate-type">
+      <FileSheetSelectRow label={t("Mate")} value={type} options={MATE_TYPES.map(option => ({ ...option, label: t(option.label) }))} onValueChange={setType} />
+      {type === "distance" ? <FileSheetControlRow label={t("Distance")} trailing={<span className="flex shrink-0 items-center gap-1">
+        <FileSheetValueInput value={distance} ariaLabel={t("Distance")} onValueCommit={draft => setDistance(String(draft).trim())} />
         <span className="w-6 text-tiny text-muted-foreground">{edit.state?.units || ""}</span>
       </span>} /> : null}
-      {type === "angle" ? <FileSheetControlRow label="Angle" trailing={<span className="flex shrink-0 items-center gap-1">
-        <FileSheetValueInput value={angle} ariaLabel="Angle" onValueCommit={draft => setAngle(String(draft).trim())} />
-        <span className="w-6 text-tiny text-muted-foreground">deg</span>
+      {type === "angle" ? <FileSheetControlRow label={t("Angle")} trailing={<span className="flex shrink-0 items-center gap-1">
+        <FileSheetValueInput value={angle} ariaLabel={t("Angle")} onValueCommit={draft => setAngle(String(draft).trim())} />
+        <span className="w-6 text-tiny text-muted-foreground">{t("deg")}</span>
       </span>} /> : null}
-      {FLIPS.has(type) ? <FileSheetCheckboxRow label="Flip alignment" checked={flip} onCheckedChange={value => setFlip(Boolean(value))} /> : null}
+      {FLIPS.has(type) ? <FileSheetCheckboxRow label={t("Flip alignment")} checked={flip} onCheckedChange={value => setFlip(Boolean(value))} /> : null}
     </FileSheetSettingsSection>
     <ConfirmButtons className="border-t border-border px-2 py-2" onOk={() => void ok()} onCancel={edit.stopInspecting} okDisabled={Boolean(blocked) || edit.saving} okReason={blocked} busy={edit.saving} />
   </div>;

@@ -1,3 +1,4 @@
+import { useCadText } from "./i18n/useCadText.js";
 import { PencilRuler } from "lucide-react";
 import { DropdownMenuRadioGroup, DropdownMenuRadioItem } from "@cad/ui/primitives/dropdown-menu";
 import { TooltipHint } from "@cad/ui/primitives/tooltip";
@@ -18,12 +19,13 @@ const OPTIONS = Object.freeze([
  * @param {{ value: "manual" | "ai", onChange: (value: "manual" | "ai") => void, disabled?: boolean }} props
  */
 export default function EditLayoutSwitch({ value, onChange, disabled = false }) {
+  const t = useCadText();
   // A segmented control: the way in use raised out of its track, so which one is on is plain.
-  return <div role="radiogroup" aria-label="Editing" data-cad-edit-layout=""
+  return <div role="radiogroup" aria-label={t("Editing")} data-cad-edit-layout=""
     className="mr-1 flex h-6 shrink-0 items-center gap-0.5 rounded-md bg-muted p-0.5">
     {OPTIONS.map(option => {
       const chosen = value === option.value;
-      return <TooltipHint key={option.value} content={option.hint}>
+      return <TooltipHint key={option.value} content={t(option.hint)}>
         <button type="button" role="radio" aria-checked={chosen} disabled={disabled && !chosen}
           className={cn("flex h-5 items-center rounded px-2 text-tiny leading-none text-foreground/75 transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/45 disabled:pointer-events-none disabled:opacity-50",
             chosen && "bg-background text-foreground shadow-sm ring-1 ring-border")}
@@ -39,9 +41,9 @@ export default function EditLayoutSwitch({ value, onChange, disabled = false }) 
  *
  * @param {{ value: "manual" | "ai", onChange: (value: "manual" | "ai") => void, disabled?: boolean }} props
  */
-export function editLayoutControl({ value, onChange, disabled = false }) {
+export function editLayoutControl({ value, onChange, disabled = false }, t = text => text) {
   return {
-    id: "edit-layout", label: "Editing", icon: <PencilRuler aria-hidden="true" />,
+    id: "edit-layout", label: t("Editing"), icon: <PencilRuler aria-hidden="true" />,
     tile: <EditLayoutSwitch value={value} onChange={onChange} disabled={disabled} />,
     submenu: () => <DropdownMenuRadioGroup value={value} onValueChange={next => { if (next !== value) onChange(next); }}>
       {OPTIONS.map(option => <DropdownMenuRadioItem key={option.value} value={option.value} disabled={disabled && option.value !== value}>

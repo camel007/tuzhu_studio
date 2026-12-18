@@ -1,4 +1,5 @@
 import { useEffect, useRef } from "react";
+import { useCadText } from "./i18n/useCadText.js";
 import {
   cadColors,
   colorsFor,
@@ -59,6 +60,7 @@ function boxText(which, shape, dragged) {
  * Escape puts it back. The layer places it and fills it while it is not being typed in.
  */
 function ValueBox({ which, boxRef, onInput, onCommit }) {
+  const t = useCadText();
   const shown = useRef("");
   const inputRef = useRef(null);
   const commit = () => {
@@ -67,7 +69,7 @@ function ValueBox({ which, boxRef, onInput, onCommit }) {
   };
   return <div ref={boxRef} className={BOX_CLASS} style={{ height: BOX_HEIGHT_PX, visibility: "hidden" }}
     data-cad-value-box={which} onPointerDown={event => event.stopPropagation()}>
-    <input ref={node => { inputRef.current = node; onInput(node); }} inputMode="decimal" aria-label={which === "angle" ? "Angle" : which === "depth2" ? "Depth 2" : "Depth"}
+    <input ref={node => { inputRef.current = node; onInput(node); }} inputMode="decimal" aria-label={t(which === "angle" ? "Angle" : which === "depth2" ? "Depth 2" : "Depth")}
       className="w-14 bg-transparent text-right text-xs tabular-nums text-foreground outline-none"
       onFocus={event => { shown.current = event.target.value; event.target.select(); }}
       onBlur={commit}
@@ -134,7 +136,7 @@ function sideFaces(near, far) {
  * a size's name, `shape.arrowOnly`) draws its arrow alone, from the sketch, the server's preview
  * of it drawn apart (`PreviewLayer.jsx`). `model` maps the part's millimetres to the view.
  */
-function drawPreview(context, view, shape, through, cad, at, model, font, boxed) {
+function drawPreview(context, view, shape, through, cad, at, model, font, boxed, t) {
   const loops = view.state?.loops || [];
   const frame = view.state?.frame;
   const unit = view.state?.unit || 1;
@@ -201,7 +203,11 @@ function drawPreview(context, view, shape, through, cad, at, model, font, boxed)
     if (!way) return;
     const place = drawArrow(context, way, stroke);
     // A depth the panel takes is a box to type in beside its arrow (`ValueBox`), as Fusion's is; any other a tag.
-    if (label && !boxed.has(which)) drawLabel(context, label, place, stroke, font);
+    if (label && !boxed.has(which)) {
+      // A depth can be a model parameter. Translate only the built-in end conditions.
+      const endLabel = which === "depth2" ? shape.through2 : ["through", "next", "surface", "vertex"].includes(shape.end);
+      drawLabel(context, endLabel ? t(label) : label, place, stroke, font);
+    }
     handles.push({ from: place.from, tip: place.tip, facing: place.facing, anchor: framePoint(frame, unit, middle, 0), along,
       reached: offset * sign, which, place: label ? place : null });
   });
@@ -324,9 +330,10 @@ function drawRevolvePreview(context, view, shape, cad, at, font, boxed) {
  */
 export default function SketchesLayer({ viewport, sketches, selected = null, onPick = null, onEdit = null, profiles = false, preview = null,
   through = 0, place = null }) {
+  const t = useCadText();
   const canvasRef = useRef(null);
   const live = useRef(null);
-  live.current = { sketches, selected, onPick, onEdit, profiles, preview, through, place };
+  live.current = { t, sketches, selected, onPick, onEdit, profiles, preview, through, place };
   const version = useRef(0);
   version.current += 1;
   // The sketch under the pointer, and the sketches as last painted, in the view's pixels.
@@ -405,10 +412,10 @@ export default function SketchesLayer({ viewport, sketches, selected = null, onP
             const at = offset => planeMapping(placed(view), width, height,
               { ...frame, origin: frame.origin.map((value, axis) => value + frame.z[axis] * offset) }, unit);
             handlesRef.current = drawPreview(context, view, shape, extent, cad, at, modelMapping(placed(view), width, height), colors.font,
-              boxedValues(shape));
+              boxedValues(shape), live.current.t);
           }
         }
-        if (picked) tag = { drawn: drawn[index], name: view.name || "Sketch" };
+        if (picked) tag = { drawn: drawn[index], name: view.name || live.current.t("Sketch") };
         for (const curve of sketchGeometry(view.state).curves) {
           context.strokeStyle = picked ? cad.picked : hovered ? colors.hover : curve.defined ? colors.quiet : colors.under;
           context.lineWidth = picked ? 2.5 : hovered ? 2 : 1.25;
@@ -555,12 +562,13 @@ export default function SketchesLayer({ viewport, sketches, selected = null, onP
         if (!overHandle) {
           overHandle = true;
           const shape = live.current.preview;
-          const what = handle.reach ? "angle" : "depth";
+          const { t } = live.current;
+          const what = t(handle.reach ? "angle" : "depth");
           const second = handle.which === "depth2";
           const drags = Boolean(handle.reach ? shape?.onAngle : second ? shape?.onDepth2 : shape?.onDepth) && !handle.facing;
           host.style.cursor = drags ? "grab" : second ? "" : "pointer";
-          host.title = drags ? (shape.onReverse && !second ? `Drag to change the ${what}. Click to reverse it.` : `Drag to change the ${what}.`)
-            : second ? "" : "Click to reverse it.";
+          host.title = drags ? t(shape.onReverse && !second ? "Drag to change the {what}. Click to reverse it." : "Drag to change the {what}.", { what })
+            : second ? "" : t("Click to reverse it.");
         }
         return;
       }

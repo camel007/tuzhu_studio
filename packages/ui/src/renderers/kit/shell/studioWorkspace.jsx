@@ -5,6 +5,8 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { ChevronDown } from "lucide-react";
 import { cn } from "@cad/ui/utils";
+import { useI18n } from "@cad/ui/i18n";
+import { useViewerShortcuts } from "./useViewerShortcuts.js";
 import { WORKSPACE_DOCK_CLASS } from "../../../lib/workspaceSurface.js";
 import { DOCK_PANEL_HEAD_CLASS } from "../tools/DockedToolPanel.jsx";
 import { modelUpdateStatus, ViewUpdateStatus } from "../status/ViewUpdateStatus.jsx";
@@ -144,6 +146,8 @@ function usePastNavigator(rootRef, up, deps, remeasure) {
  * in the room the model really has).
  */
 export function useStudioWorkspace({ ribbon, leftDock, bottomDock, dialogPlace, dialogOpen, frame, tools, toolsHidden, previewing, compact, failed, mobile, references }) {
+  const { locale } = useI18n();
+  const zh = locale === "zh-CN";
   const editFrame = !toolsHidden && !previewing;
   // The workspace, over the canvas while the tools are up, and for its fade as Simple view takes its place.
   const workspace = useWorkspaceChrome(ribbon || leftDock || bottomDock || dialogPlace ? { ribbon, leftDock, bottomDock, dialogPlace } : null, editFrame);
@@ -155,6 +159,15 @@ export function useStudioWorkspace({ ribbon, leftDock, bottomDock, dialogPlace, 
   // The toolbar's height, which the strip, its panels and Quick Edit keep below, and a renderer's own
   // layers over the top of the view (`--cad-workspace-top` on the stage, `data-cad-canvas`).
   const workspaceToolbar = useRef(null);
+  useViewerShortcuts({
+    viewerElement: frame.hostRef, escapeActive: false, onEscape: () => {},
+    onKey: leftDock && editFrame && !compact && !failed && !mobile ? event => {
+      if (event.key !== "F9" || event.shiftKey || event.isComposing || event.keyCode === 229) return false;
+      if (!frame.hostRef.current?.querySelector('[data-cad-dock="navigator"]')?.getClientRects().length) return false;
+      setNavigatorFolded(folded => !folded);
+      return true;
+    } : undefined
+  });
   const toolbarUp = Boolean(workspace && !workspace.leaving && workspace.chrome.ribbon);
   // A dialog open beside the design tree: the top column keeps to the room past it. No dialog, and the
   // navigator up: the column keeps clear of it, by its place or, folded, by its margins (`usePastNavigator`).
@@ -203,13 +216,14 @@ export function useStudioWorkspace({ ribbon, leftDock, bottomDock, dialogPlace, 
     {workspace.chrome.ribbon ? <div ref={workspaceToolbar} className="pointer-events-auto absolute inset-x-0 top-0" data-cad-dock="toolbar">
       {workspace.chrome.ribbon(tools, toolbarView)}
     </div> : null}
-    {workspace.chrome.leftDock ? <aside aria-label="FeatureManager design tree" data-cad-dock="navigator" style={NAVIGATOR_POSITION}
+    {workspace.chrome.leftDock ? <aside aria-label={zh ? "特征设计树" : "FeatureManager design tree"} data-cad-dock="navigator" style={NAVIGATOR_POSITION}
       data-cad-dock-full={navigatorFolded ? undefined : ""}
       className={cn(WORKSPACE_DOCK_CLASS, NAVIGATOR_QUIET_CHECKS_CLASS, "pointer-events-auto absolute left-0 flex w-[16rem] flex-col overflow-hidden @max-xl/cad-viewport:hidden",
         navigatorFolded ? "border-b" : "bottom-0")}>
-      <button type="button" aria-expanded={!navigatorFolded} onClick={() => setNavigatorFolded(folded => !folded)}
+      <button type="button" aria-expanded={!navigatorFolded} aria-keyshortcuts="F9"
+        title={zh ? (navigatorFolded ? "展开特征设计树 (F9)" : "折叠特征设计树 (F9)") : "Toggle FeatureManager (F9)"} onClick={() => setNavigatorFolded(folded => !folded)}
         className={cn(DOCK_PANEL_HEAD_CLASS, "pr-2 hover:bg-cad-ws-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring/45")}>
-        <span className="min-w-0 flex-1 truncate">FeatureManager</span>
+        <span className="min-w-0 flex-1 truncate">{zh ? "特征设计树" : "FeatureManager"}</span>
         <ChevronDown className={cn("size-3 shrink-0 text-muted-foreground", navigatorFolded && "-rotate-90")} aria-hidden="true" />
       </button>
       <div hidden={navigatorFolded} className="flex min-h-0 flex-1 flex-col border-t border-border">{workspace.chrome.leftDock}</div>

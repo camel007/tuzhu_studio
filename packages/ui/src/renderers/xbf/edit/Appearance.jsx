@@ -1,3 +1,4 @@
+import { useCadText } from "./i18n/useCadText.js";
 import { useState } from "react";
 import { FileSheetControlRow, FileSheetSettingsSection, FileSheetValueInput } from "../../kit/inspector/FileSheet.js";
 import { AppearanceIcon } from "./cadIcons.jsx";
@@ -23,27 +24,28 @@ const hexOf = text => {
  * @param {{ edit: ReturnType<typeof import("./useEditMode.js").useEditMode> }} props
  */
 export default function Appearance({ edit }) {
+  const t = useCadText();
   const shown = edit.state?.color || "#C9CCD1";
   const [color, setColor] = useState(shown);
   const ok = async () => {
     const reply = await edit.paint(color);
     if (reply?.ok) edit.stopInspecting();
   };
-  return <div role="dialog" aria-label="Appearance" data-cad-appearance="" className="flex shrink-0 flex-col"
+  return <div role="dialog" aria-label={t("Appearance")} data-cad-appearance="" className="flex shrink-0 flex-col"
     onKeyDown={event => { if (event.key === "Escape") { event.stopPropagation(); edit.stopInspecting(); } }}>
     <div className="flex items-center gap-1.5 border-b border-border px-2 py-1.5">
       <AppearanceIcon className="size-5 shrink-0" />
-      <h2 className="min-w-0 flex-1 truncate text-xs font-normal leading-4 text-foreground">Edit Object Display</h2>
+      <h2 className="min-w-0 flex-1 truncate text-xs font-normal leading-4 text-foreground">{t("Edit Object Display")}</h2>
     </div>
-    <FileSheetSettingsSection title="Color" sectionId="appearance-color">
-      <div role="group" aria-label="Swatches" className="grid grid-cols-6 gap-1.5 px-2 pb-1.5">
-        {SWATCHES.map(([name, hex]) => <button key={hex} type="button" aria-label={name} aria-pressed={color === hex} title={name}
+    <FileSheetSettingsSection title={t("Color")} sectionId="appearance-color">
+      <div role="group" aria-label={t("Swatches")} className="grid grid-cols-6 gap-1.5 px-2 pb-1.5">
+        {SWATCHES.map(([name, hex]) => <button key={hex} type="button" aria-label={t(name)} aria-pressed={color === hex} title={t(name)}
           className="h-6 rounded-md border border-border outline-none ring-offset-1 ring-offset-background focus-visible:ring-2 focus-visible:ring-ring/45 aria-pressed:ring-2 aria-pressed:ring-foreground"
           style={{ background: hex }} onClick={() => setColor(hex)} />)}
       </div>
-      <FileSheetControlRow label="Color" trailing={<input type="color" aria-label="Color wheel" value={color.toLowerCase()}
+      <FileSheetControlRow label={t("Color")} trailing={<input type="color" aria-label={t("Color wheel")} value={color.toLowerCase()}
         className="h-6 w-10 cursor-pointer rounded border border-border bg-transparent p-0" onChange={event => setColor(event.currentTarget.value.toUpperCase())} />} />
-      <FileSheetControlRow label="Hex" trailing={<FileSheetValueInput value={color} ariaLabel="Hex"
+      <FileSheetControlRow label={t("Hex")} trailing={<FileSheetValueInput value={color} ariaLabel={t("Hex")}
         onValueCommit={draft => { const hex = hexOf(draft); if (hex) setColor(hex); }} />} />
     </FileSheetSettingsSection>
     <ConfirmButtons className="border-t border-border px-2 py-2" onOk={() => void ok()} onCancel={edit.stopInspecting} okDisabled={color === shown} busy={edit.saving} />

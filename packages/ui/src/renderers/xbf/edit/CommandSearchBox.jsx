@@ -1,3 +1,4 @@
+import { useCadText } from "./i18n/useCadText.js";
 import { useEffect, useId, useRef, useState } from "react";
 import { ScrollArea } from "@cad/ui/primitives/scroll-area";
 import { cn } from "@cad/ui/utils";
@@ -27,12 +28,14 @@ const CHOSEN_CLASS = "bg-cad-ws-selected hover:bg-cad-ws-selected";
  *   is the toolbar's name for one now; `run` does what pressing its button does. `sketching`: a sketch is open.
  */
 export default function CommandSearchBox({ items, sketching = false, onClose }) {
+  const t = useCadText();
   const [query, setQuery] = useState("");
   const [chosen, setChosen] = useState(0);
   // Where focus was as the box opened.
   const [before] = useState(() => document.activeElement);
   const box = useRef(null);
   const field = useRef(null);
+  const composing = useRef(false);
   const id = useId();
 
   const byId = new Map(items.map(item => [item.id, item]));
@@ -66,7 +69,11 @@ export default function CommandSearchBox({ items, sketching = false, onClose }) 
     each.item.run();
   };
   const onKeyDown = event => {
-    if (event.nativeEvent.isComposing) return;
+    // Enter accepts a candidate while an IME is active, not the highlighted command.
+    if (composing.current || event.nativeEvent.isComposing || event.nativeEvent.keyCode === 229) {
+      event.stopPropagation();
+      return;
+    }
     if (event.key === "ArrowDown" || event.key === "ArrowUp") {
       event.preventDefault();
       if (rows.length) setChosen((at + (event.key === "ArrowDown" ? 1 : rows.length - 1)) % rows.length);
@@ -82,18 +89,19 @@ export default function CommandSearchBox({ items, sketching = false, onClose }) 
   const listId = `${id}-commands`;
   const optionId = result => `${id}-${result.id}`;
 
-  return <div ref={box} role="dialog" aria-label="Command search" data-cad-command-search=""
+  return <div ref={box} role="dialog" aria-label={t("Command search")} data-cad-command-search=""
     className={cn(WORKSPACE_SURFACE_CLASS, "pointer-events-auto absolute left-1/2 top-full z-10 mt-2 flex w-80 max-w-[calc(100%-1rem)] -translate-x-1/2 flex-col overflow-hidden")}
     // A press inside keeps focus in the text field, the scrollbar's too; the field itself is pressed as a field is.
     onMouseDown={event => { if (event.target !== field.current) event.preventDefault(); }}
     onBlur={event => { if (!event.currentTarget.contains(event.relatedTarget)) onClose(); }}>
-    <input ref={field} type="text" role="combobox" aria-label="Search commands" aria-autocomplete="list" aria-expanded={rows.length > 0}
+    <input ref={field} type="text" role="combobox" aria-label={t("Search commands")} aria-autocomplete="list" aria-expanded={rows.length > 0}
       aria-controls={rows.length ? listId : undefined} aria-activedescendant={row ? optionId(row) : undefined}
-      autoComplete="off" spellCheck={false} placeholder="Search commands" value={query}
+      autoComplete="off" spellCheck={false} placeholder={t("Search commands")} value={query}
       className="h-8 w-full min-w-0 shrink-0 border-b border-border bg-transparent px-3 text-xs text-foreground outline-none placeholder:text-muted-foreground"
+      onCompositionStart={() => { composing.current = true; }} onCompositionEnd={() => { composing.current = false; }}
       onChange={event => { setQuery(event.target.value); setChosen(0); }} onKeyDown={onKeyDown} />
     {rows.length ? <ScrollArea className="max-h-72">
-      <div id={listId} role="listbox" aria-label="Commands" className="flex flex-col p-1">
+      <div id={listId} role="listbox" aria-label={t("Commands")} className="flex flex-col p-1">
         {rows.map((each, index) => <div key={each.id} id={optionId(each)} role="option" data-index={index} aria-selected={index === at}
           aria-disabled={each.item.disabled || undefined} aria-description={each.item.description}
           className={cn(ROW_CLASS, !each.item.disabled && HOVER_CLASS, index === at && CHOSEN_CLASS)} onClick={() => run(each)}>
@@ -102,7 +110,7 @@ export default function CommandSearchBox({ items, sketching = false, onClose }) 
           {each.detail ? <> <span className="shrink-0 text-muted-foreground">{each.detail}</span></> : null}
         </div>)}
       </div>
-    </ScrollArea> : <p role="status" className="px-3 py-2 text-xs text-muted-foreground">No command found.</p>}
+    </ScrollArea> : <p role="status" className="px-3 py-2 text-xs text-muted-foreground">{t("No command found.")}</p>}
     {row?.item.disabled && row.item.description ? <p role="status" className="border-t border-border px-3 py-2 text-tiny leading-4 text-muted-foreground">
       {row.item.description}
     </p> : null}

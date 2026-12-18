@@ -1,3 +1,5 @@
+import { displayTitles } from "./i18n/ribbon.js";
+import { useCadText } from "./i18n/useCadText.js";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { ScrollArea } from "@cad/ui/primitives/scroll-area";
 import { TooltipHint } from "@cad/ui/primitives/tooltip";
@@ -34,13 +36,14 @@ const gapBefore = (items, slot) => items.slice(0, slot).reduce((x, item) => x + 
  * measured as the press lands.
  */
 function RollbackMarker({ index, left, count, label, disabled, centersOf, onPreview, onMove }) {
+  const t = useCadText();
   const drag = useRef(null);
   // Taken away mid-drag (the part is being read again), it leaves no gap to draw it in.
   useEffect(() => () => onPreview(null), [onPreview]);
   // Never above the first item: that would leave no part.
   const place = target => Math.max(1, Math.min(count, target));
-  return <TooltipHint content="Rollback bar's marker: drag it back to see the part as it was there" side="top" disabled={disabled}>
-    <div role="slider" aria-label="Rollback bar's marker" aria-orientation="horizontal" aria-valuemin={1} aria-valuemax={count}
+  return <TooltipHint content={t("Rollback bar's marker: drag it back to see the part as it was there")} side="top" disabled={disabled}>
+    <div role="slider" aria-label={t("Rollback bar's marker")} aria-orientation="horizontal" aria-valuemin={1} aria-valuemax={count}
       aria-valuenow={index} aria-valuetext={label} aria-disabled={disabled || undefined} tabIndex={disabled ? -1 : 0}
       data-cad-edit-rollback-marker=""
       className={cn("group/marker absolute bottom-2 left-0 top-1.5 z-10 flex touch-none justify-center focus-visible:outline-none",
@@ -87,12 +90,13 @@ function RollbackMarker({ index, left, count, label, disabled, centersOf, onPrev
  * `out` draws it as the part will not have it, and a suppressed one is drawn so too. Under the pointer it
  * is the workspace's pale blue, selected its deeper one, and nothing else changes.
  */
-function TimelineIcon({ icon, selected, out, onSelect, onOpen }) {
-  const notes = notesOf(icon);
+function TimelineIcon({ icon, title, selected, out, onSelect, onOpen }) {
+  const t = useCadText();
+  const notes = notesOf(icon).map(note => t(note));
   return <TooltipHint side="top" content={<>
-    {icon.title}{notes.map(note => <span key={note} className="block text-muted-foreground">{note}</span>)}
+    {title}{notes.map(note => <span key={note} className="block text-muted-foreground">{note}</span>)}
   </>}>
-    <button type="button" aria-label={icon.title} aria-description={notes.join(". ") || undefined} aria-pressed={selected}
+    <button type="button" aria-label={title} aria-description={notes.join(". ") || undefined} aria-pressed={selected}
       data-cad-timeline-item={icon.id} data-rolled-back={out ? "" : undefined} data-suppressed={icon.feature.suppressed ? "" : undefined}
       className="group/item flex shrink-0 flex-col items-center gap-0.5 focus-visible:outline-none"
       onClick={() => onSelect(icon.id)} onDoubleClick={() => onOpen(icon)}>
@@ -124,8 +128,17 @@ function TimelineIcon({ icon, selected, out, onSelect, onOpen }) {
  *   tree: ReturnType<typeof import("./editMode.js").featureTree>, onEditSketch?: (sketch: object) => void }} props
  */
 export default function EditTimeline({ edit, tree, onEditSketch = () => {} }) {
+  const t = useCadText();
   const authors = edit.state?.authors;
   const { items, marker } = useMemo(() => timelineItems(tree, edit.bar, authors), [tree, edit.bar, authors]);
+  const titles = useMemo(() => {
+    const original = new Map();
+    for (const item of items) {
+      original.set(item.id, item.title);
+      if (item.sketch) original.set(item.sketch.id, item.sketch.title);
+    }
+    return displayTitles(t, original, tree, edit.state);
+  }, [t, items, tree, edit.state]);
   // The gap the marker is dragged to, while it is: the items past it are drawn as the part will have them.
   const [dragged, setDragged] = useState(null);
   const listRef = useRef(null);
@@ -146,7 +159,7 @@ export default function EditTimeline({ edit, tree, onEditSketch = () => {} }) {
   };
   // The card is a box of its own around the ScrollArea: the ScrollArea's root sets its position inline, so it
   // cannot be placed by a class.
-  return <div role="group" aria-label="Timeline" data-cad-edit-timeline=""
+  return <div role="group" aria-label={t("Timeline")} data-cad-edit-timeline=""
     className={cn(WORKSPACE_SURFACE_CLASS, "pointer-events-auto absolute inset-x-2 flex select-none overflow-hidden")} style={{ bottom: VIEWPORT_INSET_PX }}>
     <ScrollArea orientation="horizontal" className="min-w-0 flex-1">
       <div ref={listRef} className="relative flex items-start gap-(--tl-gap) px-(--tl-pad) pb-2 pt-1.5" style={MEASURES}>
@@ -155,11 +168,11 @@ export default function EditTimeline({ edit, tree, onEditSketch = () => {} }) {
           const out = dragged === null ? item.rolledBack : index >= dragged;
           return <div key={item.id} data-cad-timeline-group={item.id} className="flex shrink-0 gap-(--tl-pair)">
             {[item.sketch, item].filter(Boolean).map(icon => (
-              <TimelineIcon key={icon.id} icon={icon} selected={edit.selected === icon.id} out={out} onSelect={edit.select} onOpen={open} />))}
+              <TimelineIcon key={icon.id} icon={icon} title={titles.get(icon.id)} selected={edit.selected === icon.id} out={out} onSelect={edit.select} onOpen={open} />))}
           </div>;
         })}
         {items.length > 1 && edit.status === "ready" ? <RollbackMarker index={marker} left={gapBefore(items, slot)} count={items.length}
-          label={marker >= items.length ? "At the end" : `Above ${items[marker].title}`} disabled={busy}
+          label={marker >= items.length ? t("At the end") : t("Above {name}", { name: titles.get(items[marker].id) })} disabled={busy}
           centersOf={centersOf} onPreview={setDragged}
           onMove={index => void edit.rollTo(index >= items.length ? null : items[index].id)} /> : null}
       </div>

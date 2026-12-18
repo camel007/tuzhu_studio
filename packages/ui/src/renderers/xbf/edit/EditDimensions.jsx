@@ -4,6 +4,7 @@ import { Button } from "@cad/ui/primitives/button";
 import { cn } from "@cad/ui/utils";
 import { sizeName } from "./editMode.js";
 import { useSceneRendered } from "./sceneRendered.js";
+import { useCadText } from "./i18n/useCadText.js";
 
 const ARROW_PX = 7;
 const EMPTY = Object.freeze([]);
@@ -41,6 +42,7 @@ function drawDimension(context, segments, color, active) {
 
 /** A dimension's value, typed over like SolidWorks' Modify box: Enter changes it, Escape leaves it. */
 function DimensionChip({ dimension, units, editing, active, disabled, onEdit, onHover, onCommit, chipRef }) {
+  const t = useCadText();
   const [draft, setDraft] = useState("");
   const inputRef = useRef(null);
   useEffect(() => {
@@ -54,13 +56,13 @@ function DimensionChip({ dimension, units, editing, active, disabled, onEdit, on
     data-cad-edit-dimension={dimension.id}
     onPointerEnter={() => onHover(dimension.id)} onPointerLeave={() => onHover(null)}>
     {editing ? <form className="flex items-center gap-1" onSubmit={event => { event.preventDefault(); onCommit(draft); }}>
-      <input ref={inputRef} value={draft} aria-label={`${sizeName(dimension.name)} value`} inputMode="decimal"
+      <input ref={inputRef} value={draft} aria-label={t("{name} value", { name: sizeName(dimension.name) })} inputMode="decimal"
         className="w-16 bg-transparent text-tiny tabular-nums text-foreground outline-none"
         onChange={event => setDraft(event.target.value)}
         onKeyDown={event => { if (event.key === "Escape") { event.preventDefault(); onEdit(null); } }}
         onBlur={() => onEdit(null)} />
       {units ? <span className="text-muted-foreground">{units}</span> : null}
-    </form> : <button type="button" disabled={disabled} aria-label={`${label}. Double-click to change`}
+    </form> : <button type="button" disabled={disabled} aria-label={t("{name}. Double-click to change", { name: label })}
       className="cursor-text tabular-nums disabled:cursor-default"
       onDoubleClick={() => onEdit(dimension.id)}
       onKeyDown={event => { if (event.key === "Enter") onEdit(dimension.id); }}>
@@ -84,6 +86,7 @@ function DimensionChip({ dimension, units, editing, active, disabled, onEdit, on
  */
 export default function EditDimensions({ viewport, dimensions, units, disabled = false, choice = null, onChange, onChoose, onDismissChoice,
   planes = EMPTY, origin = null }) {
+  const t = useCadText();
   const canvasRef = useRef(null);
   const chips = useRef(new Map());
   const dimensionsRef = useRef(dimensions);
@@ -190,7 +193,7 @@ export default function EditDimensions({ viewport, dimensions, units, disabled =
 
   return <>
     <canvas ref={canvasRef} className="pointer-events-none absolute inset-0 z-10 h-full w-full" aria-hidden="true" data-cad-edit-dimensions="" />
-    <div className="pointer-events-none absolute inset-0 z-10" role="group" aria-label="Dimensions">
+    <div className="pointer-events-none absolute inset-0 z-10" role="group" aria-label={t("Dimensions")}>
       {dimensions.map(dimension => <DimensionChip key={dimension.id} dimension={dimension} units={units}
         editing={editing === dimension.id} active={hovered === dimension.id} disabled={disabled}
         chipRef={element => { if (element) chips.current.set(dimension.id, element); else chips.current.delete(dimension.id); }}
@@ -199,12 +202,12 @@ export default function EditDimensions({ viewport, dimensions, units, disabled =
     </div>
     {/* Under the workspace's toolbar, which floats over the view's top (`--cad-workspace-top`). */}
     {choice ? <div className="pointer-events-auto absolute left-1/2 z-30 w-[min(20rem,calc(100%-1rem))] -translate-x-1/2 rounded-lg border border-border bg-background p-2.5 text-tiny shadow-md"
-      style={{ top: "calc(var(--cad-workspace-top, 0px) + 3rem)" }} role="dialog" aria-label="Which size to change">
-      <p className="mb-2 text-foreground">That value comes from a formula. Change which size?</p>
+      style={{ top: "calc(var(--cad-workspace-top, 0px) + 3rem)" }} role="dialog" aria-label={t("Which size to change")}>
+      <p className="mb-2 text-foreground">{t("That value comes from a formula. Change which size?")}</p>
       <div className="flex flex-wrap gap-1">
         {choice.options.map(option => <Button key={option.id} type="button" variant="outline" size="sm" className="h-7 px-2 text-tiny"
           onClick={() => onChoose(option.id)}>{sizeName(option.name)}</Button>)}
-        <Button type="button" variant="ghost" size="sm" className="h-7 px-2 text-tiny text-muted-foreground" onClick={onDismissChoice}>Cancel</Button>
+        <Button type="button" variant="ghost" size="sm" className="h-7 px-2 text-tiny text-muted-foreground" onClick={onDismissChoice}>{t("Cancel")}</Button>
       </div>
     </div> : null}
   </>;
