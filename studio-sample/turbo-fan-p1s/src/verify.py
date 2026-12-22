@@ -32,7 +32,7 @@ for i,g in enumerate(p.children):
         rows.append([f'{i+1:02d}.{k+1:02d}',modules[i],name,g.label+'/'+q.label,len(q.solids())])
 assert len(rows)==65
 with (ROOT/'part-index.csv').open('w',encoding='utf-8-sig',newline='') as f:
-    writer=csv.writer(f)
+    writer=csv.writer(f, lineterminator='\n')
     writer.writerow(['编号','模块','零件项','STEP 路径','几何实体数（非采购数量）'])
     writer.writerows(rows)
 print('STEP',dims,'mm',len(p.children),'modules',len(rows),'items',len(p.solids()),'solids')
