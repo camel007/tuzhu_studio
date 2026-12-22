@@ -1,3 +1,4 @@
+import { useStudioText } from "./i18n/useStudioText";
 import type { EnvironmentId } from "@t3tools/contracts";
 
 import type { ComposerHandleRef } from "~/composerHandleContext";
@@ -24,6 +25,7 @@ export function OpenQuestions(props: {
   /** The project's setup: a question it answers is not asked. */
   readonly setup: { readonly process: string; readonly material: string } | null;
 }) {
+  const t = useStudioText();
   const { environmentId, cwd, mutationId, composerRef, onShowChat, setup } = props;
   const readme = useProjectFileQuery(environmentId, cwd, "README.md");
   useWorkspaceMutationRefresh({
@@ -48,9 +50,9 @@ export function OpenQuestions(props: {
     composer.focusAtEnd();
   };
   return (
-    <section aria-label="Questions" className={SECTION_STACK}>
+    <section aria-label={t("Questions")} className={SECTION_STACK}>
       <h2 className={MODULE_HEADING}>
-        Questions
+        {t("Questions")}
         <span className="tabular-nums text-muted-foreground">{questions.length}</span>
       </h2>
       <ul className="flex flex-col border-t border-border">
@@ -68,11 +70,11 @@ export function OpenQuestions(props: {
                   variant={index === 0 ? "outline" : "ghost-muted"}
                   onClick={() => answer(questionAnswer(question, choice))}
                 >
-                  {index === 0 ? `Keep ${choice}` : choice}
+                  {index === 0 ? t("Keep {choice}", { choice }) : choice}
                 </Button>
               ))}
               <Button size="sm" variant="ghost-muted" onClick={() => other(question)}>
-                {question.answers.length === 0 ? "Answer" : "Other"}
+                {question.answers.length === 0 ? t("Answer") : t("Other")}
               </Button>
             </div>
           </li>

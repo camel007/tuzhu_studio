@@ -1,3 +1,4 @@
+import { useStudioText } from "../components/workbench/i18n/useStudioText";
 import { workspaceAreaProps } from "../lib/workspaceFocus";
 import { Outlet, createFileRoute, redirect, useLocation } from "@tanstack/react-router";
 import { useState, type ReactNode } from "react";
@@ -30,6 +31,7 @@ import {
 import { t3SettingsSectionHidden } from "../components/workbench/hiddenT3Features";
 
 function RestoreDefaultsButton({ onRestored }: { onRestored: () => void }) {
+  const t = useStudioText();
   const { changedSettingLabels, restoreDefaults } = useSettingsRestore(onRestored);
   return (
     <Button
@@ -39,9 +41,7 @@ function RestoreDefaultsButton({ onRestored }: { onRestored: () => void }) {
       onClick={() => void restoreDefaults()}
     >
       <RotateCcwIcon className="mx-1 size-3.5" />
-      <span className="max-sm:sr-only">
-        <T>Restore defaults</T>
-      </span>
+      <span className="max-sm:sr-only">{t("Restore defaults")}</span>
     </Button>
   );
 }

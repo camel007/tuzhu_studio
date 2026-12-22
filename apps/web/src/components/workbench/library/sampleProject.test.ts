@@ -8,7 +8,6 @@ import { copyName } from "../examples/examples";
 import { copySample, inTurn, copyThenOpen, SAMPLE_ID, SAMPLE_MARKER } from "./sampleProject";
 
 const ROOT = NodePath.join(import.meta.dirname, "..", "..", "..", "..", "..", "..");
-const SAMPLE = NodePath.join(ROOT, "studio-sample", SAMPLE_ID);
 
 describe("copying an example", () => {
   it("copies its files, then its README, and never its marker", async () => {
@@ -40,14 +39,18 @@ describe("copying an example", () => {
     expect(done).toEqual([]);
   });
 
-  it("describes the copy as its README does, not as work to do", () => {
-    // The Purpose goes into every chat in the copy, so it says what the finished project is.
-    const readme = NodeFS.readFileSync(NodePath.join(SAMPLE, "README.md"), "utf8");
-    const marker = JSON.parse(NodeFS.readFileSync(NodePath.join(SAMPLE, SAMPLE_MARKER), "utf8"));
-    const whatItIs = readme.split("\n## What it is\n\n")[1] ?? "";
-    expect(marker.purpose).toBeTruthy();
-    expect(whatItIs.slice(0, marker.purpose.length)).toBe(marker.purpose);
-  });
+  it.each([SAMPLE_ID, "turbo-fan-p1s"])(
+    "starts the %s copy's brief with its README description",
+    (id) => {
+      // The Purpose goes into every chat in the copy, so it says what the finished project is.
+      const sample = NodePath.join(ROOT, "studio-sample", id);
+      const readme = NodeFS.readFileSync(NodePath.join(sample, "README.md"), "utf8");
+      const marker = JSON.parse(NodeFS.readFileSync(NodePath.join(sample, SAMPLE_MARKER), "utf8"));
+      const whatItIs = readme.split(/\r?\n## What it is\r?\n\r?\n/)[1] ?? "";
+      expect(marker.purpose).toBeTruthy();
+      expect(whatItIs.slice(0, marker.purpose.length)).toBe(marker.purpose);
+    },
+  );
 
   it("names a second copy made at once past the first, never over it", async () => {
     const underWay = new Map<string, Promise<unknown>>();
@@ -74,12 +77,12 @@ describe("copying an example", () => {
     const done: string[] = [];
     const steps = (file: string, built: { id: string } | { error: string }) => ({
       file,
-      name: "Motor mount plate",
+      name: "Phone stand",
       create: async (input: {
         onFolder: (folder: string) => Promise<void>;
         show: (ref: string) => void;
       }) => {
-        await input.onFolder("/projects/motor/");
+        await input.onFolder("/projects/stand/");
         done.push("project made");
         input.show("chat");
         return true;
@@ -99,32 +102,38 @@ describe("copying an example", () => {
           `failed: ${title}: ${(error as Error).message}${retry ? " (Build again)" : ""}`,
         ),
     });
-    expect(await copyThenOpen(steps("assemblies/motor_mount.py", { id: "doc-1" }))).toBe(true);
+    expect(await copyThenOpen(steps("assemblies/phone_stand_portrait.py", { id: "doc-1" }))).toBe(
+      true,
+    );
     expect(done).toEqual([
-      "copy into /projects/motor/",
+      "copy into /projects/stand/",
       "project made",
       "chat: overview",
       "building",
-      "chat: build /projects/motor/assemblies/motor_mount.py",
+      "chat: build /projects/stand/assemblies/phone_stand_portrait.py",
       "chat: document doc-1",
-      "redate checks in /projects/motor/",
+      "redate checks in /projects/stand/",
     ]);
     // A model that does not build stays on the Overview, and says why, with Build again.
     done.length = 0;
-    expect(await copyThenOpen(steps("parts/plate.py", { error: "NameError: WIDTH" }))).toBe(true);
+    expect(await copyThenOpen(steps("parts/phone_stand.py", { error: "NameError: WIDTH" }))).toBe(
+      true,
+    );
     expect(done.slice(2)).toEqual([
       "chat: overview",
       "building",
-      "chat: build /projects/motor/parts/plate.py",
-      "failed: Made Motor mount plate, but its part did not build: NameError: WIDTH (Build again)",
+      "chat: build /projects/stand/parts/phone_stand.py",
+      "failed: Made Phone stand, but its part did not build: NameError: WIDTH (Build again)",
     ]);
     // Any other file opens as it is, with nothing built.
     done.length = 0;
-    expect(await copyThenOpen(steps("drawings/plate.pdf", { id: "unused" }))).toBe(true);
+    expect(await copyThenOpen(steps("drawings/phone_stand_drawing.pdf", { id: "unused" }))).toBe(
+      true,
+    );
     expect(done).toEqual([
-      "copy into /projects/motor/",
+      "copy into /projects/stand/",
       "project made",
-      "chat: file drawings/plate.pdf",
+      "chat: file drawings/phone_stand_drawing.pdf",
     ]);
   });
 });

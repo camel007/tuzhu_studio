@@ -1,3 +1,4 @@
+import { useStudioText } from "../workbench/i18n/useStudioText";
 import { HOSTED_APP_CHANNEL } from "~/branding";
 import { isElectron, isSecretsFeatureEnabled } from "~/env";
 import { isMacPlatform, isWindowsPlatform, normalizeSearchText } from "~/lib/utils";
@@ -1709,10 +1710,11 @@ function searchableSetting(id: SettingsSearchItemId): {
 
 /** `searchableSetting` with its title in the active language, for spreading onto a row. */
 export function useSearchableSetting() {
+  const t = useStudioText();
   const m = useMessages();
   return (id: SettingsSearchItemId) => {
     const setting = searchableSetting(id);
-    return { ...setting, title: m(setting.title) };
+    return { ...setting, title: t(m(setting.title)) };
   };
 }
 

@@ -1,3 +1,4 @@
+import { useStudioText } from "./i18n/useStudioText";
 import { EyeIcon, EyeOffIcon } from "lucide-react";
 
 import { Button } from "../ui/button";
@@ -20,7 +21,8 @@ export function CadToolsButton(props: {
   readonly held: boolean;
   readonly onChange: (shown: boolean) => void;
 }) {
-  const label = props.shown ? "Hide CAD tools" : "Show CAD tools";
+  const t = useStudioText();
+  const label = t(props.shown ? "Hide CAD tools" : "Show CAD tools");
   const description = props.shown
     ? "Put away the toolbar, the design tree and the feature boxes. Click the model and ask the agent instead."
     : "Sketch, extrude and edit features yourself, with the tree and the toolbar, like NX or SolidWorks.";
@@ -44,8 +46,8 @@ export function CadToolsButton(props: {
       <TooltipPopup side="bottom">
         <TooltipRich
           title={label}
-          description={description}
-          {...(props.held ? { note: "Finish or cancel the command first" } : {})}
+          description={t(description)}
+          {...(props.held ? { note: t("Finish or cancel the command first") } : {})}
         />
       </TooltipPopup>
     </Tooltip>

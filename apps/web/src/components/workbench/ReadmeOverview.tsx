@@ -1,3 +1,5 @@
+import { useLocale } from "gt-react";
+import { useStudioText, type StudioText } from "./i18n/useStudioText";
 import type { EnvironmentId, ProjectReadFileResult } from "@t3tools/contracts";
 import {
   createContext,
@@ -106,6 +108,7 @@ function ReadmeText(props: { readonly text: string; readonly onOpenPath: (path: 
 
 /** A new project's Overview while its first chat writes it: Studio's loading bars, then its words. */
 function WritingOverview() {
+  const t = useStudioText();
   return (
     <div ref={observeVisibleAnimation} role="status" className="flex max-w-80 flex-col gap-2">
       <div aria-hidden="true" className="flex flex-col gap-2">
@@ -114,7 +117,7 @@ function WritingOverview() {
         <Skeleton className="h-3 w-1/2" />
       </div>
       <p className="text-sm text-muted-foreground">
-        <span className="live-tool-shine">Writing the overview</span>
+        <span className="live-tool-shine">{t("Writing the overview")}</span>
       </p>
     </div>
   );
@@ -192,20 +195,24 @@ function Typed(props: {
 }
 
 /** A date as the Overview says it: "Oct 19". */
-const readmeDay = (when: string) =>
-  new Date(`${when}T00:00:00`).toLocaleDateString(undefined, { month: "short", day: "numeric" });
+const readmeDay = (when: string, locale: string) =>
+  new Date(`${when}T00:00:00`).toLocaleDateString(locale === "zh" ? "zh-CN" : undefined, {
+    month: "short",
+    day: "numeric",
+  });
 
 /** "Oct 19, asked": when and how a decision was made, as far as its line says. */
-function decisionNote(decision: ReadmeDecision): string | null {
-  const day = decision.when === null ? null : readmeDay(decision.when);
-  const note = [day, decision.how].filter((part) => part !== null).join(", ");
-  return note === "" ? null : note;
+function decisionNote(decision: ReadmeDecision, t: StudioText, locale: string): string | null {
+  const date = decision.when === null ? null : readmeDay(decision.when, locale);
+  const source = decision.how === null ? null : t(decision.how);
+  if (date === null || source === null) return date ?? source;
+  return t("{date}, {source}", { date, source });
 }
 
 /** "researched Nov 5": what a dated heading says beside its title. */
-function headingNote(heading: ReturnType<typeof readmeHeading>): string | null {
+function headingNote(heading: ReturnType<typeof readmeHeading>, locale: string): string | null {
   if (heading.when === null) return null;
-  const day = readmeDay(heading.when);
+  const day = readmeDay(heading.when, locale);
   return heading.word === null ? day : `${heading.word} ${day}`;
 }
 
@@ -215,6 +222,7 @@ function ReadmeBlocks(props: {
   readonly onSave: (before: string, after: string) => void;
   readonly onOpenPath: (path: string) => void;
 }) {
+  const locale = useLocale() || "en";
   const words = (text: string) => (
     <Typed words={text} multiline onSave={props.onSave}>
       <ReadmeText text={text} onOpenPath={props.onOpenPath} />
@@ -223,7 +231,7 @@ function ReadmeBlocks(props: {
   return readmeRuns(props.blocks).map((run) => {
     if ("kind" in run) {
       const heading = run.kind === "subheading" ? readmeHeading(run.text) : null;
-      const note = heading === null ? null : headingNote(heading);
+      const note = heading === null ? null : headingNote(heading, locale);
       return heading !== null ? (
         <h3 key={run.text} className="flex items-baseline gap-2 pt-1 text-xs text-foreground">
           <span className="font-medium">{words(heading.title)}</span>
@@ -299,6 +307,8 @@ export function ReadmeOverview(props: {
   /** Opens a file of the project, by its path in the README's folder: the README itself, or a link. */
   readonly onOpenPath: (path: string) => void;
 }) {
+  const t = useStudioText();
+  const locale = useLocale() || "en";
   const { environmentId, cwd } = props;
   // Read with the person's unsaved typing in it, as the file view reads a file.
   const readme = useProjectFileQuery(environmentId, cwd, README);
@@ -349,7 +359,7 @@ export function ReadmeOverview(props: {
   if (waiting) {
     return (
       <section aria-label="README" className={SECTION_STACK}>
-        <h2 className={MODULE_HEADING}>What it is</h2>
+        <h2 className={MODULE_HEADING}>{t("What it is")}</h2>
         <WritingOverview />
       </section>
     );
@@ -358,11 +368,11 @@ export function ReadmeOverview(props: {
   const longDecisions = sections.decisions.length > LONG_DECISIONS;
   const decisions =
     sections.decisions.length === 0 ? (
-      <p className="text-sm text-muted-foreground">No decisions yet</p>
+      <p className="text-sm text-muted-foreground">{t("No decisions yet")}</p>
     ) : (
       <ul className="flex flex-col gap-2">
         {sections.decisions.map((decision) => {
-          const note = decisionNote(decision);
+          const note = decisionNote(decision, t, locale);
           return (
             <li
               key={`${decision.text}-${decision.when ?? ""}`}
@@ -389,7 +399,7 @@ export function ReadmeOverview(props: {
     <OverviewModule
       key={section.heading}
       title={readmeHeading(section.heading).title}
-      note={headingNote(readmeHeading(section.heading))}
+      note={headingNote(readmeHeading(section.heading), locale)}
       count={section.blocks.filter((block) => block.kind !== "subheading").length}
       folded={!writingIn && !opened.includes(section.heading)}
       onFold={() => toggleSection(section.heading)}
@@ -416,7 +426,7 @@ export function ReadmeOverview(props: {
             {rows.first.map(row)}
             {longDecisions ? (
               <OverviewModule
-                title="Decisions"
+                title={t("Decisions")}
                 count={sections.decisions.length}
                 folded={!writingIn && !opened.includes("Decisions")}
                 onFold={() => toggleSection("Decisions")}
@@ -432,14 +442,14 @@ export function ReadmeOverview(props: {
         {describedAbove ? null : (
           <div className={SECTION_STACK}>
             <h2 className={MODULE_HEADING}>
-              What it is
+              {t("What it is")}
               {sections.whatItIs === null ? null : (
-                <span className={MODULE_NOTE}>From the README</span>
+                <span className={MODULE_NOTE}>{t("From the README")}</span>
               )}
             </h2>
             {whatItIs === null ? (
               <p className="text-sm text-muted-foreground">
-                Not written yet. Studio writes it from the project's chats.
+                {t("Not written yet. Studio writes it from the project's chats.")}
               </p>
             ) : (
               <FoldedWords>
@@ -452,7 +462,7 @@ export function ReadmeOverview(props: {
         )}
         {longDecisions ? null : (
           <div className={SECTION_STACK}>
-            <h2 className={MODULE_HEADING}>Decisions</h2>
+            <h2 className={MODULE_HEADING}>{t("Decisions")}</h2>
             {decisions}
           </div>
         )}

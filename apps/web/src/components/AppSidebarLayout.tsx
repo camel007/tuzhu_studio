@@ -67,6 +67,7 @@ import {
   useSidebarVisibility,
 } from "./ui/sidebar";
 import { Tooltip, TooltipPopup, TooltipTrigger } from "./ui/tooltip";
+import { useStudioText } from "./workbench/i18n/useStudioText";
 import { appAtomRegistry } from "../rpc/atomRegistry";
 import { registerCommands, registerMenuAction } from "../shortcuts/dispatcher";
 import { resolveThreadRouteRef } from "../threadRoutes";
@@ -448,6 +449,7 @@ export function AppSidebarLayout({
   showSidebar?: boolean;
 }) {
   const gt = useGT();
+  const studioText = useStudioText();
   const sidebarArea = workspaceAreaProps("sidebar", 0, gt("Threads"));
   const [sidebarRouteReveal] = useState<SidebarRouteReveal>(() => ({
     observedKey: null,
@@ -530,7 +532,7 @@ export function AppSidebarLayout({
         <BackgroundThreadAnnouncer />
         <SidebarControl
           showSidebar={showSidebar}
-          {...(studioShell ? { label: gt("Show or hide the chats") } : {})}
+          {...(studioShell ? { label: studioText("Show or hide the chats") } : {})}
         />
         {isElectron ? <HistorySwipeNavigation /> : null}
       </SidebarProvider>

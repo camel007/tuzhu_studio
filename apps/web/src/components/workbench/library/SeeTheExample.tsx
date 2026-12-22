@@ -1,3 +1,4 @@
+import { useStudioText } from "../i18n/useStudioText";
 import { Link } from "@tanstack/react-router";
 
 import { Button } from "../../ui/button";
@@ -17,6 +18,7 @@ export function SeeTheExample(props: {
   readonly onOpened?: () => void;
   readonly className?: string;
 }) {
+  const t = useStudioText();
   return (
     <div className={props.className}>
       <Button
@@ -31,7 +33,7 @@ export function SeeTheExample(props: {
         }
         onClick={props.onOpened}
       >
-        See the example
+        {t("See the example")}
       </Button>
     </div>
   );

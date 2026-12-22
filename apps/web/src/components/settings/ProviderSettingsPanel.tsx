@@ -1,3 +1,4 @@
+import { useStudioText } from "../workbench/i18n/useStudioText";
 import { SettingsGroup } from "./SettingsGroup";
 import { DefaultModelRow } from "./DefaultModelRow";
 import { useEngineeringInterface } from "../workbench/studioInterface";
@@ -336,12 +337,12 @@ interface ProviderSettingsTarget {
 
 export function ProviderSettingsPanel(target: ProviderSettingsTarget) {
   const engineering = useEngineeringInterface();
-  const gt = useGT();
+  const t = useStudioText();
   return (
     <SettingsPageContainer className="@container/providers">
       {/* The engineering composer has no model picker: the model new chats start on is chosen here. */}
       {engineering && target.scoped ? (
-        <SettingsSection id="new-chats-model" title={gt("New chats")}>
+        <SettingsSection id="new-chats-model" title={t("New chats")}>
           <DefaultModelRow />
         </SettingsSection>
       ) : null}

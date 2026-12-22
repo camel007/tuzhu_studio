@@ -1,3 +1,5 @@
+import { APP_BASE_NAME } from "../../branding";
+import { useStudioText } from "../workbench/i18n/useStudioText";
 import { settlePromise } from "@t3tools/client-runtime/state/runtime";
 import { useGT, useMessages } from "gt-react";
 import { useState } from "react";
@@ -15,6 +17,7 @@ import { useSearchableSetting } from "./settingsSearch";
 import { useScopedSettings, useUpdateScopedSettings } from "./useScopedSettings";
 
 export function NotificationSettings() {
+  const t = useStudioText();
   const searchableSetting = useSearchableSetting();
   const gt = useGT();
   const m = useMessages();
@@ -30,8 +33,9 @@ export function NotificationSettings() {
       description={
         permissionMessage ??
         (engineering
-          ? gt(
-              "System alerts when a chat finishes, fails, or needs input or approval. Applies to this device while T3 Code is open.",
+          ? t(
+              "System alerts when a chat finishes, fails, or needs input or approval. Applies to this device while {app} is open.",
+              { app: APP_BASE_NAME },
             )
           : gt(
               "System alerts when a thread finishes, fails, or needs input or approval. Applies to this device while T3 Code is open.",
@@ -86,7 +90,7 @@ export function NotificationSettings() {
           <SelectTrigger
             size="sm"
             className="w-full sm:w-56"
-            aria-label={gt("Thread notifications")}
+            aria-label={engineering ? t("Chat notifications") : gt("Thread notifications")}
           >
             <SelectValue>{m(NOTIFICATION_MODE_LABELS[mode])}</SelectValue>
           </SelectTrigger>

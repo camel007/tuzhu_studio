@@ -1,3 +1,4 @@
+import { useStudioText } from "./i18n/useStudioText";
 import { FileCodeIcon, LayoutDashboardIcon } from "lucide-react";
 import { useState } from "react";
 
@@ -24,6 +25,7 @@ export function PinnedProjectTab(props: {
 }) {
   // Studio moves focus here itself (opening a tab, closing Find), and a focus-opened tooltip then
   // stays over the panel: it opens on hover alone. The tab's name already says what it is.
+  const t = useStudioText();
   const [tip, setTip] = useState(false);
   if (!props.withSource) {
     const pressed = props.active && props.view === "project";
@@ -38,7 +40,7 @@ export function PinnedProjectTab(props: {
           render={
             <button
               type="button"
-              aria-label="Overview"
+              aria-label={t("Overview")}
               aria-pressed={pressed}
               data-pinned-project-tab=""
               data-active-tab={pressed}
@@ -48,9 +50,9 @@ export function PinnedProjectTab(props: {
           }
         >
           <LayoutDashboardIcon className="size-3.5 text-primary" aria-hidden="true" />
-          <span>Overview</span>
+          <span>{t("Overview")}</span>
         </TooltipTrigger>
-        <TooltipPopup side="bottom">Overview, everything in the project</TooltipPopup>
+        <TooltipPopup side="bottom">{t("Overview, everything in the project")}</TooltipPopup>
       </Tooltip>
     );
   }
@@ -73,7 +75,7 @@ export function PinnedProjectTab(props: {
             )}
           >
             <Icon className="size-3.5" aria-hidden="true" />
-            {label}
+            {t(label)}
           </button>
         );
       })}

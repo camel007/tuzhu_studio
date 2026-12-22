@@ -1,3 +1,4 @@
+import { useStudioText } from "../i18n/useStudioText";
 import { MY_SKILLS_PLUGIN_ID, type EnvironmentId, type InstalledPlugin } from "@t3tools/contracts";
 import { useNavigate, useRouter } from "@tanstack/react-router";
 import { PuzzleIcon, SearchIcon, StarIcon, UserRoundIcon } from "lucide-react";
@@ -96,6 +97,7 @@ function LibraryContent(props: {
   readonly environmentId: EnvironmentId;
   readonly search: LibrarySearch;
 }) {
+  const t = useStudioText();
   const { environmentId, search } = props;
   const navigate = useNavigate();
   const router = useRouter();
@@ -109,13 +111,35 @@ function LibraryContent(props: {
   const skills = librarySkills(plugins ?? []);
   const entries = [...documents, ...skills];
   const matching = new Set(filterLibrary(entries, query));
+  const display = (entry: LibraryEntry, value: string) =>
+    (entry.kind === "skill" ? entry.pluginId === TEXT_TO_CAD : !entry.ownTemplate)
+      ? t(value)
+      : value;
+  if (/\p{Script=Han}/u.test(query)) {
+    for (const entry of entries) {
+      const words =
+        entry.kind === "skill" ? [entry.displayName, entry.blurb] : [entry.name, entry.what];
+      const text = words
+        .flatMap((value) => [value, display(entry, value)])
+        .join(" ")
+        .toLowerCase();
+      if (
+        query
+          .trim()
+          .toLowerCase()
+          .split(/\s+/)
+          .every((word) => text.includes(word))
+      )
+        matching.add(entry);
+    }
+  }
   const pluginsWithSkills = [
     ...new Map(skills.map((skill) => [skill.pluginId, skill.pluginName] as const)),
   ].filter(([pluginId]) => pluginId !== MY_SKILLS_PLUGIN_ID && pluginId !== TEXT_TO_CAD);
   const mySkills = shelfOf(
     {
       key: `plugin:${MY_SKILLS_PLUGIN_ID}`,
-      title: "My skills",
+      title: t("My skills"),
       icon: UserRoundIcon,
       tint: fileTint("CAD"),
     },
@@ -144,7 +168,7 @@ function LibraryContent(props: {
     shelfOf(
       {
         key: group,
-        title: group,
+        title: t(group),
         icon: TOOLBOX_ICONS[group],
         tint: TOOLBOX_TINTS[group],
         source: "text-to-cad",
@@ -160,7 +184,7 @@ function LibraryContent(props: {
       shelfOf(
         {
           key: `plugin:${pluginId}`,
-          title: `${pluginName} skills`,
+          title: t("{name} skills", { name: pluginName }),
           icon: PuzzleIcon,
           tint: fileTint("CAD"),
         },
@@ -172,7 +196,7 @@ function LibraryContent(props: {
   const pins = useToolboxPins((state) => state.pins);
   const shownEntries = shelvesEntries(workShelves, pluginShelves);
   const yours = shelfOf(
-    { key: "yours", title: "Your tools", icon: StarIcon, tint: "text-primary" },
+    { key: "yours", title: t("Your tools"), icon: StarIcon, tint: "text-primary" },
     pins.flatMap((id) => shownEntries.filter((entry) => entryJob(entry)?.id === id)),
   );
   // My skills holds Add a skill, so it stays with nothing in it: last until the person has one.
@@ -192,9 +216,9 @@ function LibraryContent(props: {
   // Under a card's name: why it can't be made now. Nothing until the plugins are known.
   const offNote = (entry: LibraryEntry) => {
     if (plugins === undefined) return null;
-    if (entry.kind === "skill") return entry.on ? null : "Turned off";
+    if (entry.kind === "skill") return entry.on ? null : t("Turned off");
     const state = availability(entry, plugins);
-    return state.on ? null : `Needs the ${skillLabel(state.skill)} skill`;
+    return state.on ? null : t("Needs the {name} skill", { name: t(skillLabel(state.skill)) });
   };
 
   const selected = entries.find((entry) => entry.id === search.entry) ?? null;
@@ -234,15 +258,16 @@ function LibraryContent(props: {
   };
   const cover = (entry: LibraryEntry) => {
     const job = entryJob(entry);
+    const needs = entryNeeds(entry);
     return (
       <LibraryRow
         key={entry.id}
         picture={
           <LibraryPicture entry={entry} environmentId={environmentId} className={ROW_PICTURE} />
         }
-        name={entryName(entry, skillLabel)}
-        {...(entry.kind === "skill" ? { blurb: entry.blurb } : {})}
-        note={offNote(entry) ?? entryNeeds(entry)}
+        name={display(entry, entryName(entry, skillLabel))}
+        {...(entry.kind === "skill" ? { blurb: display(entry, entry.blurb) } : {})}
+        note={offNote(entry) ?? (needs === null ? null : display(entry, needs))}
         pin={job === null ? null : { jobId: job.id }}
         onOpen={() => openEntry(entry.id)}
       />
@@ -268,9 +293,11 @@ function LibraryContent(props: {
 
   return (
     <ChatPage
-      title="Toolbox"
+      title={t("Toolbox")}
       count={shelves.reduce((tiles, shelf) => tiles + (shelf === yours ? 0 : shelf.count), 0)}
-      lede="The skills the agent works from: text-to-cad's and your own. Open one to read it and see what it makes."
+      lede={t(
+        "The skills the agent works from: text-to-cad's and your own. Open one to read it and see what it makes.",
+      )}
       search={
         <InputGroup>
           <InputGroupAddon>
@@ -279,8 +306,8 @@ function LibraryContent(props: {
           <InputGroupInput
             type="search"
             size="sm"
-            placeholder="Search the Toolbox"
-            aria-label="Search the Toolbox"
+            placeholder={t("Search the Toolbox")}
+            aria-label={t("Search the Toolbox")}
             value={query}
             onChange={(event) => setQuery(event.target.value)}
           />
@@ -288,7 +315,9 @@ function LibraryContent(props: {
       }
     >
       {nothingFound ? (
-        <p className="py-6 text-sm text-muted-foreground">Nothing in the Toolbox matches that.</p>
+        <p className="py-6 text-sm text-muted-foreground">
+          {t("Nothing in the Toolbox matches that.")}
+        </p>
       ) : null}
       <div className="@container min-w-0">
         <div className="flex min-w-0 items-start gap-8">
@@ -302,7 +331,7 @@ function LibraryContent(props: {
                   tiles={group === yours ? 0 : tilesOn(group)}
                   rowEnd={group === rowEnd?.shelf ? rowEnd.spans : undefined}
                   {...(group === yours && group.entries.length === 0
-                    ? { note: "Star a tool to keep it here and at the top of its Toolbox tab." }
+                    ? { note: t("Star a tool to keep it here and at the top of its Toolbox tab.") }
                     : {})}
                 >
                   {group === mySkills ? (
@@ -368,6 +397,7 @@ function EntryDetail(props: {
   readonly onOwnSkill: (skill: string) => void;
   readonly onRemoved: () => void;
 }) {
+  const t = useStudioText();
   const { entry, plugins, skillLabel, exampleId, onMakeOne } = props;
   const state =
     entry.kind === "document" && plugins !== undefined ? availability(entry, plugins) : null;
@@ -400,7 +430,7 @@ function EntryDetail(props: {
                       onClick={() => props.onOpenEntry(made.id)}
                       className="block text-start hover:underline focus-visible:underline focus-visible:outline-none"
                     >
-                      {made.name}
+                      {made.ownTemplate ? made.name : t(made.name)}
                     </button>
                   )),
                 ] as const,
@@ -411,8 +441,8 @@ function EntryDetail(props: {
     rows.length === 0 ? null : (
       <dl className="grid grid-cols-[8rem_minmax(0,1fr)] gap-x-3 gap-y-2 text-sm">
         {rows.map(([label, value]) => (
-          <Fragment key={label}>
-            <dt className="text-muted-foreground">{label}</dt>
+          <Fragment key={t(label)}>
+            <dt className="text-muted-foreground">{t(label)}</dt>
             <dd className="min-w-0 text-foreground">{value}</dd>
           </Fragment>
         ))}
@@ -436,7 +466,7 @@ function EntryDetail(props: {
   return (
     <DialogPopup className="max-w-xl">
       <DialogHeader>
-        <DialogTitle>{entryName(entry, skillLabel)}</DialogTitle>
+        <DialogTitle>{entry.ownTemplate ? entry.name : t(entry.name)}</DialogTitle>
       </DialogHeader>
       <DialogPanel>
         <LibraryPicture
@@ -457,7 +487,7 @@ function EntryDetail(props: {
           )}
           {template === null || onMakeOne === null ? null : (
             <Button size="sm" onClick={() => onMakeOne(template)}>
-              Make one
+              {t("Make one")}
             </Button>
           )}
         </DialogFooter>

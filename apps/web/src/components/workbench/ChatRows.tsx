@@ -1,3 +1,4 @@
+import { useStudioText } from "./i18n/useStudioText";
 import { scopeThreadRef } from "@t3tools/client-runtime/environment";
 import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/models";
 import { EllipsisIcon } from "lucide-react";
@@ -44,6 +45,7 @@ export function ChatRows(props: {
   readonly chatShows: boolean;
   readonly onOpen: (chat: EnvironmentThreadShell, current: boolean) => void;
 }) {
+  const t = useStudioText();
   const { deleteThread } = useThreadActions();
   const updateMetadata = useOrchestrationCommand(threadEnvironment.updateMetadata, {
     reportFailure: true,
@@ -56,8 +58,8 @@ export function ChatRows(props: {
     if (!api) return;
     const choice = await api.contextMenu.show<ChatMenuChoice>(
       [
-        { id: "rename", label: "Rename" },
-        { id: "delete", label: "Delete…", destructive: true },
+        { id: "rename", label: t("Rename") },
+        { id: "delete", label: t("Delete…"), destructive: true },
       ],
       position,
     );
@@ -89,7 +91,7 @@ export function ChatRows(props: {
             <SidebarMenuItem key={chat.id} className="group/chat relative">
               {renaming === chat.id ? (
                 <input
-                  aria-label="Chat name"
+                  aria-label={t("Chat name")}
                   defaultValue={chatLabel(chat.title)}
                   autoFocus
                   onFocus={(event) => event.currentTarget.select()}
@@ -115,7 +117,9 @@ export function ChatRows(props: {
                     {/* Overview's and New chat's icon slot, so every name starts on one line. */}
                     <span aria-hidden="true" className="size-4 shrink-0" />
                     <span className={childRowClass(current && props.chatShows)}>
-                      {chatLabel(chat.title)}
+                      {chat.title === "New thread" || !chat.title.trim()
+                        ? t(chatLabel(chat.title))
+                        : chatLabel(chat.title)}
                     </span>
                     <ChatStandingMark
                       standing={state}
@@ -124,7 +128,7 @@ export function ChatRows(props: {
                   </SidebarMenuButton>
                   <button
                     type="button"
-                    aria-label={`More for ${chatLabel(chat.title)}`}
+                    aria-label={t("More for {name}", { name: chatLabel(chat.title) })}
                     onClick={(event) => {
                       const box = event.currentTarget.getBoundingClientRect();
                       void showMenu(chat, { x: box.left, y: box.bottom });
@@ -143,17 +147,20 @@ export function ChatRows(props: {
         <AlertDialogPopup>
           <AlertDialogHeader>
             <AlertDialogTitle>
-              Delete {deleting === null ? "this chat" : chatLabel(deleting.title)}
+              {t("Delete {name}", {
+                name: deleting === null ? t("this chat") : chatLabel(deleting.title),
+              })}
             </AlertDialogTitle>
             <AlertDialogDescription>
-              Its messages go for good. The project's files, and what the chat made, stay as they
-              are.
+              {t(
+                "Its messages go for good. The project's files, and what the chat made, stay as they are.",
+              )}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogClose render={<Button variant="outline" />}>Cancel</AlertDialogClose>
+            <AlertDialogClose render={<Button variant="outline" />}>{t("Cancel")}</AlertDialogClose>
             <Button variant="destructive" onClick={remove}>
-              Delete
+              {t("Delete")}
             </Button>
           </AlertDialogFooter>
         </AlertDialogPopup>

@@ -162,10 +162,10 @@ export function coverOf(entryId: string): LibraryCover | null {
 }
 
 /** The examples' pictures' URLs: `pictures/examples/<id>.png`, or `.webp` at the library's size. */
-const EXAMPLE_IMAGES = import.meta.glob<string>("./pictures/examples/*.{png,webp}", {
-  eager: true,
-  import: "default",
-});
+const EXAMPLE_IMAGES = import.meta.glob<string>(
+  ["./pictures/examples/*.png", "./pictures/examples/*.webp"],
+  { eager: true, import: "default" },
+);
 
 /**
  * An example's picture, by its id (`studio-sample/<id>`), bundled here so every client shows it

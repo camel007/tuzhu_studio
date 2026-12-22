@@ -1,4 +1,13 @@
 [submodule "text-to-cad"]
 	path = text-to-cad
-	url = https://github.com/amywork777/text-to-cad-upstream.git
-	branch = studio-base
+	url = https://github.com/camel007/tuzhu_studio.git
+	branch = codex/tuzhu-studio-base
+	shallow = true
+[submodule "alchemy-distilled"]
+	path = .repos/alchemy-effect/submodules/distilled
+	url = https://github.com/alchemy-run/distilled.git
+	update = none
+[submodule "alchemy-floci"]
+	path = .repos/alchemy-effect/submodules/floci
+	url = https://github.com/alchemy-run/floci.git
+	update = none

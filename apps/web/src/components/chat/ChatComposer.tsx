@@ -250,6 +250,7 @@ import { assistantCitationLabel } from "@t3tools/shared/assistantCitations";
 import { assistantCitationNavigation } from "../../lib/assistantCitationNavigation";
 import { Button } from "../ui/button";
 import { useManagedPolicy } from "../../state/managedPolicy";
+import { useStudioText } from "../workbench/i18n/useStudioText";
 import * as studioComposer from "../workbench/studioComposer";
 import { useOpenChatFile } from "../workbench/useOpenInWorkbench";
 import { hasProviderSetup } from "./ProviderStatusBanner";
@@ -497,6 +498,8 @@ const NO_PROVIDER_SLASH_COMMANDS: ServerProvider["slashCommands"] = [];
 
 export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps) {
   const gt = useGT();
+  const studioText = useStudioText();
+  const engineeringPlaceholder = studioComposer.placeholder(props.phase);
   const m = useMessages();
   const {
     composerDraftTarget,
@@ -3779,7 +3782,7 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
                             : showProviderUnavailable
                               ? gt("Enable a provider in Settings to send a message")
                               : (offeredPromptSuggestion ??
-                                studioComposer.placeholder(phase) ??
+                                (engineeringPlaceholder && studioText(engineeringPlaceholder)) ??
                                 m(DEFAULT_COMPOSER_PLACEHOLDER))
                     }
                     placeholderSuffix={

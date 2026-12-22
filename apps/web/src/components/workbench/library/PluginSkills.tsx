@@ -1,9 +1,11 @@
+import { useStudioText } from "../i18n/useStudioText";
 import type { EnvironmentId } from "@t3tools/contracts";
 import { Link } from "@tanstack/react-router";
 
 import { usePrimaryEnvironmentId } from "~/state/environments";
 import { InlineButton } from "../../ui/button";
 import type { LibrarySkill } from "./libraryCatalog";
+import { TEXT_TO_CAD } from "./skillAvailability";
 import { libraryHref } from "./librarySearch";
 
 /**
@@ -17,16 +19,18 @@ export function PluginSkills(props: {
   /** The environment whose plugin these skills belong to. */
   readonly environmentId: EnvironmentId;
 }) {
+  const t = useStudioText();
   const inLibrary = usePrimaryEnvironmentId() === props.environmentId;
   return (
     <ul role="list" className="pt-3 pb-2 text-xs">
       {props.skills.map((skill) => {
-        const name = props.skillLabel(skill.name);
+        const label = props.skillLabel(skill.name);
+        const name = skill.pluginId === TEXT_TO_CAD ? t(label) : label;
         return (
           <li key={skill.id} className="min-w-0 border-t border-border/50 py-2">
             {inLibrary ? (
               <InlineButton
-                aria-label={`${name} in the Toolbox`}
+                aria-label={t("{name} in the Toolbox", { name })}
                 render={<Link {...libraryHref({ entry: skill.id })} />}
               >
                 {name}

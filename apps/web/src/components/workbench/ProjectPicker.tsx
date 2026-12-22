@@ -2,6 +2,7 @@ import type { EnvironmentId } from "@t3tools/contracts";
 import { ChevronsUpDownIcon, PlusIcon } from "lucide-react";
 import { useRef, useState } from "react";
 
+import { useStudioText } from "./i18n/useStudioText";
 import { cn } from "~/lib/utils";
 import { Button } from "../ui/button";
 import { Popover, PopoverPopup, PopoverTrigger } from "../ui/popover";
@@ -22,6 +23,7 @@ export function ProjectPicker(props: {
   readonly chosen: ListedProject | null;
   readonly onChoose: (card: ListedProject | null) => void;
 }) {
+  const t = useStudioText();
   const { environmentId, chosen } = props;
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
@@ -45,7 +47,10 @@ export function ProjectPicker(props: {
           <Button
             variant="ghost"
             size="sm"
-            aria-label={`Project: ${chosen === null ? "a new project" : workspaceTitle(chosen.project.name, null)}. Choose another`}
+            aria-label={t("Project: {name}. Choose another", {
+              name:
+                chosen === null ? t("a new project") : workspaceTitle(chosen.project.name, null),
+            })}
           />
         }
       >
@@ -55,7 +60,7 @@ export function ProjectPicker(props: {
           <ProjectThumb environmentId={environmentId} project={chosen.project} size="xs" />
         )}
         <span className="max-w-48 truncate">
-          {chosen === null ? "Project" : workspaceTitle(chosen.project.name, null)}
+          {chosen === null ? t("Project") : workspaceTitle(chosen.project.name, null)}
         </span>
         <ChevronsUpDownIcon className="text-muted-foreground" aria-hidden="true" />
       </PopoverTrigger>
@@ -68,7 +73,7 @@ export function ProjectPicker(props: {
           <span className="flex size-8 shrink-0 items-center justify-center rounded-md border border-dashed border-border">
             <PlusIcon className="size-4 text-muted-foreground" aria-hidden="true" />
           </span>
-          New project
+          {t("New project")}
         </button>
         <ProjectChoices
           environmentId={environmentId}
@@ -77,7 +82,7 @@ export function ProjectPicker(props: {
           query={query}
           onQueryChange={setQuery}
           inputRef={input}
-          none="No projects yet."
+          none={t("No projects yet.")}
         />
       </PopoverPopup>
     </Popover>

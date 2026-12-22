@@ -6,6 +6,7 @@ import { useEffect, useState } from "react";
 import { pluginEnvironment } from "~/state/plugins";
 import { useEnvironmentQuery } from "~/state/query";
 import { Button } from "../ui/button";
+import { useStudioText } from "./i18n/useStudioText";
 import { useDocumentTemplates } from "./documentTemplates";
 import { NewDialog, type NewJob, type NewPart } from "./NewDialog";
 import { type NewRequest, useNewDialogStore } from "./newDialogStore";
@@ -30,6 +31,7 @@ export function StudioNew(props: {
   /** New's Part: the part made, with no agent turn. */
   readonly onNewPart: (part: NewPart) => Promise<unknown>;
 }) {
+  const t = useStudioText();
   const { environmentId } = props;
   const newProject = props.newProject ?? false;
   const plugins = useEnvironmentQuery(pluginEnvironment.list({ environmentId, input: {} })).data
@@ -73,7 +75,7 @@ export function StudioNew(props: {
           }
         >
           <PlusIcon aria-hidden="true" />
-          New
+          {t("New")}
         </Button>
       )}
       {opened.open ? (

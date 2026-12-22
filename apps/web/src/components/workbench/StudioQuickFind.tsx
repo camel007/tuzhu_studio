@@ -154,7 +154,7 @@ function QuickFindBody(props: {
   const plugins = useEnvironmentQuery(pluginEnvironment.list({ environmentId, input: {} })).data
     ?.plugins;
   const composerRef = useComposerHandleContext();
-  const openProject = useOpenProject();
+  const openProject = useOpenProject(environmentId);
   const navigate = useNavigate();
   const askNewProject = useAskNewProject();
   const openLibrary = useOpenLibrary();

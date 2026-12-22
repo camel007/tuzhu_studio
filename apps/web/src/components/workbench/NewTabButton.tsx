@@ -1,3 +1,4 @@
+import { useStudioText } from "./i18n/useStudioText";
 import type { ScopedThreadRef } from "@t3tools/contracts";
 import { PlusIcon } from "lucide-react";
 
@@ -28,6 +29,7 @@ import { useStudioProjectAt } from "./useStudioProjects";
  * Import is the same two ways in as Import's menu (`ImportMenu`).
  */
 export function NewTabButton() {
+  const t = useStudioText();
   const workspace = useOpenWorkspaceStore((store) => store.workspace);
   return (
     <Menu>
@@ -36,8 +38,8 @@ export function NewTabButton() {
           <Button
             variant="ghost-muted"
             size="icon-sm"
-            aria-label="New or import"
-            title="New or import"
+            aria-label={t("New or import")}
+            title={t("New or import")}
             className="shrink-0"
             data-studio-new-tab=""
           />
@@ -47,7 +49,7 @@ export function NewTabButton() {
       </MenuTrigger>
       <MenuPopup align="start" side="bottom" sideOffset={6} className="min-w-56">
         <MenuGroup>
-          <MenuGroupLabel>New</MenuGroupLabel>
+          <MenuGroupLabel>{t("New")}</MenuGroupLabel>
           {DISCIPLINES.map((discipline) => {
             const Icon = DISCIPLINE_ICONS[discipline];
             return (
@@ -56,8 +58,8 @@ export function NewTabButton() {
                 onClick={() => useNewDialogStore.getState().ask(discipline)}
               >
                 <Icon aria-hidden="true" />
-                {discipline}
-                <MenuItemDetail>{STARTS[discipline]}</MenuItemDetail>
+                {t(discipline)}
+                <MenuItemDetail>{t(STARTS[discipline])}</MenuItemDetail>
               </MenuItem>
             );
           })}
@@ -72,6 +74,7 @@ export function NewTabButton() {
 
 /** Import's two ways in, for the open project: its files copied in, or a scan for new projects. */
 function ImportItems(props: { readonly threadRef: ScopedThreadRef; readonly folder: string }) {
+  const t = useStudioText();
   const studio = useStudioProjectAt(props.threadRef.environmentId, props.folder);
   const open = useOpenFromOverview(props.threadRef);
   const importer = importIntoProject(props.folder, studio?.project.name ?? "the project", open);
@@ -81,14 +84,16 @@ function ImportItems(props: { readonly threadRef: ScopedThreadRef; readonly fold
     <>
       <MenuSeparator />
       <MenuGroup>
-        <MenuGroupLabel>Import</MenuGroupLabel>
+        <MenuGroupLabel>{t("Import")}</MenuGroupLabel>
         <MenuItem onClick={() => void importer.pick()}>
-          Files or a folder
-          <MenuItemDetail>Copied into {studio?.project.name ?? "the project"}</MenuItemDetail>
+          {t("Files or a folder")}
+          <MenuItemDetail>
+            {t("Copied into {name}", { name: studio?.project.name ?? t("the project") })}
+          </MenuItemDetail>
         </MenuItem>
         <MenuItem onClick={scanner.scan}>
-          Scan this computer
-          <MenuItemDetail>Makes new projects</MenuItemDetail>
+          {t("Scan this computer")}
+          <MenuItemDetail>{t("Makes new projects")}</MenuItemDetail>
         </MenuItem>
       </MenuGroup>
     </>

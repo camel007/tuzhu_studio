@@ -1,3 +1,4 @@
+import { useStudioText } from "./i18n/useStudioText";
 import { scopeProjectRef } from "@t3tools/client-runtime/environment";
 import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/models";
 import type { EnvironmentId, ProjectId, ScopedThreadRef } from "@t3tools/contracts";
@@ -80,18 +81,20 @@ function useOpenFromSidebar() {
  */
 function ProjectActions(props: {
   readonly entry: SidebarProject;
+  readonly openProject: ReturnType<typeof useOpenProject>;
   /** The panel of the chat open in this project, if one is. */
   readonly panelRef: ScopedThreadRef | null;
   readonly overview: ReturnType<typeof overviewStanding>;
 }) {
+  const t = useStudioText();
   const { entry, panelRef, overview } = props;
   const { folder } = entry;
-  const openProject = useOpenProject();
+  const openProject = props.openProject;
   const { isMobile, setOpenMobile } = useSidebar();
   const done = () => {
     if (isMobile) setOpenMobile(false);
   };
-  if (folder === null) return null;
+  if (folder === null && entry.card === null) return null;
   return (
     <SidebarMenu size="compact">
       <SidebarMenuItem>
@@ -106,7 +109,7 @@ function ProjectActions(props: {
           }}
         >
           <LayoutDashboardIcon aria-hidden="true" />
-          <span className={childRowClass(overview !== null)}>Overview</span>
+          <span className={childRowClass(overview !== null)}>{t("Overview")}</span>
         </SidebarMenuButton>
       </SidebarMenuItem>
     </SidebarMenu>
@@ -119,9 +122,11 @@ function ProjectActions(props: {
  */
 function ProjectChats(props: {
   readonly entry: SidebarProject;
+  readonly openProject: ReturnType<typeof useOpenProject>;
   readonly current: boolean;
   readonly threadRef: ScopedThreadRef | null;
 }) {
+  const t = useStudioText();
   const { entry, current, threadRef } = props;
   // A new chat has no thread in the address yet; the workspace's own ref covers it too.
   const workspaceRef = useOpenWorkspaceStore((store) => store.workspace?.threadRef ?? null);
@@ -145,7 +150,12 @@ function ProjectChats(props: {
   return (
     <div className="flex flex-col ps-4">
       {current || empty ? (
-        <ProjectActions entry={entry} panelRef={panelRef} overview={overview} />
+        <ProjectActions
+          openProject={props.openProject}
+          entry={entry}
+          panelRef={panelRef}
+          overview={overview}
+        />
       ) : null}
       {unsent.length === 0 ? null : <UnsentChatRows chats={unsent} />}
       {chats.length === 0 ? null : (
@@ -166,7 +176,7 @@ function ProjectChats(props: {
             "h-7 rounded-md ps-8.5 pe-2 text-left outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset",
           )}
         >
-          {all ? "Show fewer" : `Show ${hidden} more`}
+          {all ? t("Show fewer") : t("Show {count} more", { count: hidden })}
         </button>
       ) : null}
     </div>
@@ -181,6 +191,7 @@ function ProjectChats(props: {
  */
 function ProjectRow(props: {
   readonly entry: SidebarProject;
+  readonly openProject: ReturnType<typeof useOpenProject>;
   readonly current: boolean;
   readonly threadRef: ScopedThreadRef | null;
   readonly onMenu: (card: ListedProject, position: { x: number; y: number }) => void;
@@ -189,6 +200,7 @@ function ProjectRow(props: {
     position: { x: number; y: number },
   ) => void;
 }) {
+  const t = useStudioText();
   const { entry, current } = props;
   const handleNewThread = useNewThreadHandler();
   const { isMobile, setOpenMobile } = useSidebar();
@@ -246,7 +258,7 @@ function ProjectRow(props: {
           {menu === null ? null : (
             <button
               type="button"
-              aria-label={`More for ${entry.name}`}
+              aria-label={t("More for {name}", { name: entry.name })}
               onClick={(event) => {
                 const box = event.currentTarget.getBoundingClientRect();
                 menu({ x: box.left, y: box.bottom });
@@ -262,7 +274,7 @@ function ProjectRow(props: {
           {folder === null ? null : (
             <button
               type="button"
-              aria-label={`New chat in ${entry.name}`}
+              aria-label={t("New chat in {name}", { name: entry.name })}
               onClick={() => {
                 if (isMobile) setOpenMobile(false);
                 void handleNewThread(scopeProjectRef(folder.environmentId, folder.id));
@@ -275,7 +287,12 @@ function ProjectRow(props: {
         </SidebarMenuItem>
       </SidebarMenu>
       {unfolded ? (
-        <ProjectChats entry={entry} current={current} threadRef={props.threadRef} />
+        <ProjectChats
+          openProject={props.openProject}
+          entry={entry}
+          current={current}
+          threadRef={props.threadRef}
+        />
       ) : null}
     </>
   );
@@ -287,6 +304,7 @@ function ProjectRow(props: {
  * chats without leaving one. The project a chat is open in unfolds when it opens, and marks itself.
  */
 function ProjectsList(props: { readonly environmentId: EnvironmentId }) {
+  const t = useStudioText();
   const { environmentId } = props;
   const threadRef: ScopedThreadRef | null = useParams({
     strict: false,
@@ -302,7 +320,7 @@ function ProjectsList(props: { readonly environmentId: EnvironmentId }) {
   const { list, cards, loose } = useProjectList(environmentId);
   const free = useNoProjectFolder(environmentId).project;
   const threads = useThreadShells();
-  const openProject = useOpenProject();
+  const openProject = useOpenProject(environmentId);
   const menu = useProjectMenu({
     environmentId,
     cards,
@@ -329,17 +347,18 @@ function ProjectsList(props: { readonly environmentId: EnvironmentId }) {
   }, [currentId, arrive]);
 
   return (
-    <SidebarGroup aria-label="Projects">
+    <SidebarGroup aria-label={t("Projects")}>
       <div className="flex flex-col">
         <div className="flex h-7 items-center ps-(--sidebar-row-content-inset)">
-          <h2 className={MODULE_HEADING}>Projects</h2>
+          <h2 className={MODULE_HEADING}>{t("Projects")}</h2>
         </div>
         {list === null ? null : entries.length === 0 ? (
-          <p className={emptyClass}>No projects yet. Start one from Home.</p>
+          <p className={emptyClass}>{t("No projects yet. Start one from Home.")}</p>
         ) : (
           entries.map((entry) => (
             <ProjectRow
               key={entry.id}
+              openProject={openProject}
               entry={entry}
               current={entry.id === currentId}
               threadRef={threadRef}

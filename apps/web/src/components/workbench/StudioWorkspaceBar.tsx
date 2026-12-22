@@ -3,9 +3,11 @@ import type { EnvironmentId } from "@t3tools/contracts";
 import { useNavigate } from "@tanstack/react-router";
 import { HomeIcon } from "lucide-react";
 
+import { APP_MARK_URL } from "~/branding";
 import { Button } from "../ui/button";
 import { Tooltip, TooltipPopup, TooltipTrigger } from "../ui/tooltip";
 import { ProjectSwitcher } from "./ProjectSwitcher";
+import { useStudioText } from "./i18n/useStudioText";
 import { useStudioProjectAt } from "./useStudioProjects";
 import { workspaceTitle } from "./workspaceTitle";
 
@@ -29,9 +31,10 @@ export function StudioWorkspaceBar(props: {
 }) {
   const { folder, title } = useProjectHeading(props.environmentId, props.project);
   const navigate = useNavigate();
+  const t = useStudioText();
 
   return (
-    <nav aria-label="Where you are" className="flex h-10 min-w-0 flex-1 items-center gap-1">
+    <nav aria-label={t("Where you are")} className="flex h-10 min-w-0 flex-1 items-center gap-1">
       {/* Home, then the project: a breadcrumb, as text-to-cad's web viewer has it. */}
       <Tooltip>
         <TooltipTrigger
@@ -39,14 +42,18 @@ export function StudioWorkspaceBar(props: {
             <Button
               variant="ghost-muted"
               size="icon-sm"
-              aria-label="Home"
+              aria-label={t("Home")}
               onClick={() => void navigate({ to: "/" })}
             />
           }
         >
-          <HomeIcon />
+          {APP_MARK_URL ? (
+            <img src={APP_MARK_URL} alt="" className="size-5" data-brand-mark="" />
+          ) : (
+            <HomeIcon />
+          )}
         </TooltipTrigger>
-        <TooltipPopup side="bottom">Home</TooltipPopup>
+        <TooltipPopup side="bottom">{t("Home")}</TooltipPopup>
       </Tooltip>
       <span aria-hidden="true" className="text-xs text-muted-foreground/60">
         /

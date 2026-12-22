@@ -4,6 +4,7 @@ import { useNavigate } from "@tanstack/react-router";
 import { ArrowUpIcon, DraftingCompassIcon, PaperclipIcon, XIcon } from "lucide-react";
 import { type KeyboardEvent, useEffect, useRef, useState } from "react";
 
+import { useStudioText } from "./i18n/useStudioText";
 import { useNowMinute } from "~/hooks/useNowMinute";
 import { cn } from "~/lib/utils";
 import { usePrimaryEnvironmentId } from "~/state/environments";
@@ -53,6 +54,7 @@ export function StudioHome() {
 }
 
 function StudioHomeFor(props: { readonly environmentId: EnvironmentId }) {
+  const t = useStudioText();
   const { environmentId } = props;
   const { list, cards } = useProjectList(environmentId);
   // Until the list arrives nothing shows under the box, and the start page waits (`homeLayout`).
@@ -106,8 +108,8 @@ function StudioHomeFor(props: { readonly environmentId: EnvironmentId }) {
               />
               {!loaded ? null : layout === "start" ? (
                 <>
-                  <section aria-label="Or start from" className={SECTION_STACK}>
-                    <h2 className={MODULE_HEADING}>Or start from</h2>
+                  <section aria-label={t("Or start from")} className={SECTION_STACK}>
+                    <h2 className={MODULE_HEADING}>{t("Or start from")}</h2>
                     <StartChoices
                       onNewPart={() => void newPart.create()}
                       newPartBusy={newPart.busy}
@@ -119,19 +121,19 @@ function StudioHomeFor(props: { readonly environmentId: EnvironmentId }) {
                 </>
               ) : (
                 <>
-                  <section aria-label="Your projects" className={SECTION_STACK}>
+                  <section aria-label={t("Your projects")} className={SECTION_STACK}>
                     {/* New and Import add a project: from a part, board or document, or from files. */}
                     <div className="flex items-center gap-2">
-                      <h2 className={MODULE_HEADING}>Your projects</h2>
+                      <h2 className={MODULE_HEADING}>{t("Your projects")}</h2>
                       <div className="flex-1" />
                       {importActions === null ? null : <ImportMenu actions={importActions} />}
                       {newProject(false)}
                     </div>
                     {starred.length === 0 ? null : (
-                      <TileGroup label="Starred">{starred.map(tile)}</TileGroup>
+                      <TileGroup label={t("Starred")}>{starred.map(tile)}</TileGroup>
                     )}
                     {recent.length === 0 ? null : (
-                      <TileGroup label={starred.length === 0 ? null : "Recent"}>
+                      <TileGroup label={starred.length === 0 ? null : t("Recent")}>
                         {recent.map(tile)}
                       </TileGroup>
                     )}
@@ -175,9 +177,10 @@ function AttachedList(props: {
   readonly attachments: ReadonlyArray<HeldAttachment>;
   readonly onRemove: (index: number) => void;
 }) {
+  const t = useStudioText();
   if (props.attachments.length === 0) return null;
   return (
-    <ul aria-label="Attached" className="flex flex-wrap gap-2">
+    <ul aria-label={t("Attached")} className="flex flex-wrap gap-2">
       {props.attachments.map((attachment, index) => (
         <li
           key={
@@ -195,7 +198,7 @@ function AttachedList(props: {
           <Button
             variant="ghost"
             size="icon-xs"
-            aria-label={`Remove ${attachment.name}`}
+            aria-label={t("Remove {name}", { name: attachment.name })}
             onClick={() => props.onRemove(index)}
           >
             <XIcon />
@@ -227,6 +230,7 @@ function StartProject(props: {
   /** No projects yet: the box offers parts to try. */
   readonly firstTime: boolean;
 }) {
+  const t = useStudioText();
   const { environmentId, busy } = props;
   const [chosenId, setChosenId] = useState<string | null>(null);
   const chosen = props.cards.find((card) => card.id === chosenId) ?? null;
@@ -293,17 +297,21 @@ function StartProject(props: {
   };
   const placeholder =
     chosen === null
-      ? "A bracket that holds a 40 mm fan to a 3 mm aluminium panel…"
-      : ENGINEERING_COMPOSER_PLACEHOLDER;
+      ? t("A bracket that holds a 40 mm fan to a 3 mm aluminium panel…")
+      : t(ENGINEERING_COMPOSER_PLACEHOLDER);
 
   return (
-    <section aria-label="Start" className="flex min-w-0 flex-col gap-4 pt-6 sm:pt-10">
+    <section aria-label={t("Start")} className="flex min-w-0 flex-col gap-4 pt-6 sm:pt-10">
       <div className="flex flex-col items-center gap-1 text-center">
-        <h1 className="text-2xl font-semibold text-foreground">Describe your part</h1>
+        <h1 className="text-2xl font-semibold text-foreground">{t("Describe your part")}</h1>
         <p className="text-sm text-muted-foreground">
           {chosen === null
-            ? "Add a sketch, drawing or PDF if you have one. Studio makes the project and the AI agent builds a first draft."
-            : `A new chat in ${chosen.project.name}. Add a sketch, drawing or PDF if you have one.`}
+            ? t(
+                "Add a sketch, drawing or PDF if you have one. Studio makes the project and the AI agent builds a first draft.",
+              )
+            : t("A new chat in {name}. Add a sketch, drawing or PDF if you have one.", {
+                name: chosen.project.name,
+              })}
         </p>
       </div>
       <div
@@ -335,7 +343,7 @@ function StartProject(props: {
       >
         {attaching ? (
           <div className="pointer-events-none absolute inset-0 z-10 flex items-center justify-center rounded-lg bg-background/85 text-base font-medium text-foreground">
-            {bridge === null ? "Drop files to attach" : "Drop files or folders to attach"}
+            {bridge === null ? t("Drop files to attach") : t("Drop files or folders to attach")}
           </div>
         ) : null}
         <Textarea
@@ -344,7 +352,7 @@ function StartProject(props: {
           size="lg"
           rows={4}
           autoFocus
-          aria-label="Describe your part"
+          aria-label={t("Describe your part")}
           placeholder={placeholder}
           value={description}
           onChange={(event) => setDescription(event.target.value)}
@@ -353,8 +361,11 @@ function StartProject(props: {
         <AttachedList attachments={attachments} onRemove={remove} />
         {attachments.some((attachment) => attachment.path !== null) ? (
           <p className="text-xs text-muted-foreground">
-            These go in {chosen === null ? "the new project's" : `${chosen.project.name}'s`}{" "}
-            References, and the agent reads them first.
+            {chosen === null
+              ? t("These go in the new project's References, and the agent reads them first.")
+              : t("These go in {name}'s References, and the agent reads them first.", {
+                  name: chosen.project.name,
+                })}
           </p>
         ) : null}
         <div className="flex flex-wrap items-center gap-2">
@@ -370,11 +381,11 @@ function StartProject(props: {
           />
           <Button variant="ghost" size="sm" onClick={choose}>
             <PaperclipIcon />
-            Attach
+            {t("Attach")}
           </Button>
           <Button variant="ghost" size="sm" onClick={() => setSketching(true)}>
             <DraftingCompassIcon />
-            Sketch
+            {t("Sketch")}
           </Button>
           <SketchDialog open={sketching} onOpenChange={setSketching} onAttach={attachFiles} />
           {props.cards.length === 0 ? null : (
@@ -388,7 +399,7 @@ function StartProject(props: {
           <div className="flex-1" />
           {missing === null ? null : (
             <>
-              <span className="text-xs text-muted-foreground">{NO_AGENT}</span>
+              <span className="text-xs text-muted-foreground">{t(NO_AGENT)}</span>
               <Button
                 variant="outline"
                 size="sm"
@@ -402,7 +413,7 @@ function StartProject(props: {
                   })
                 }
               >
-                {OPEN_AGENTS}
+                {t(OPEN_AGENTS)}
               </Button>
             </>
           )}
@@ -414,24 +425,24 @@ function StartProject(props: {
             disabled={!ready}
             onClick={startNow}
           >
-            {busy ? "Starting…" : "Start"}
+            {busy ? t("Starting…") : t("Start")}
             {busy ? null : <ArrowUpIcon />}
           </Button>
         </div>
       </div>
       {props.firstTime && description === "" && attachments.length === 0 ? (
-        <ul aria-label="Try" className="flex flex-wrap justify-center gap-2">
+        <ul aria-label={t("Try")} className="flex flex-wrap justify-center gap-2">
           {SUGGESTIONS.map((suggestion) => (
             <li key={suggestion}>
               <Button
                 variant="outline"
                 size="sm"
                 onClick={() => {
-                  setDescription(suggestion);
+                  setDescription(t(suggestion));
                   text.current?.focus();
                 }}
               >
-                {suggestion}
+                {t(suggestion)}
               </Button>
             </li>
           ))}

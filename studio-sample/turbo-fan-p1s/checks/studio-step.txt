@@ -1,0 +1,9 @@
+STEP (60.0000002, 62.0, 160.0000001) mm 14 modules 65 items 192 solids
+sum of solids in mm3 116930.07552233023
+nine_swept_blades rotor_shroud 0.81 mm
+magnet_ring laminated_core 0.13696 mm
+spindle ball_bearings 0.07 mm
+blue_sleeves saddle_cut_handle 0.665 mm
+ribbed_thumbwheel key_seal 0.315 mm
+rotor_shroud twenty_two_spokes 0.44 mm
+STL 169634 facets

@@ -2,6 +2,7 @@ import type { StudioSample } from "@t3tools/contracts";
 import { FileInputIcon, type LucideIcon } from "lucide-react";
 import { Children, type ComponentProps, type ReactNode, useState } from "react";
 
+import { useStudioText } from "./i18n/useStudioText";
 import { cn } from "~/lib/utils";
 import { HomeExampleCard } from "./examples/HomeExampleCard";
 import { usePrimaryEnvironmentId } from "~/state/environments";
@@ -65,11 +66,12 @@ export function StartChoices(props: {
   readonly newPartBusy: boolean;
   readonly importActions: ComponentProps<typeof ImportMenu>["actions"] | null;
 }) {
+  const t = useStudioText();
   const importCard = (
     <StartChoice
       icon={FileInputIcon}
-      label="Import a STEP"
-      note={props.importActions === null ? NEEDS_DESKTOP_APP : "Or drop files here."}
+      label={t("Import a STEP")}
+      note={props.importActions === null ? t(NEEDS_DESKTOP_APP) : t("Or drop files here.")}
       disabled={props.importActions === null}
     />
   );
@@ -78,11 +80,11 @@ export function StartChoices(props: {
       <StartChoice
         icon={KIND_ICONS.CAD}
         tint={fileTint("CAD")}
-        label="New part"
+        label={t("New part")}
         note={
           props.newPartBusy
-            ? "Making the part…"
-            : "Opens with the CAD tools, on a block to shape by its sizes."
+            ? t("Making the part…")
+            : t("Opens with the CAD tools, on a block to shape by its sizes.")
         }
         busy={props.newPartBusy}
         onChoose={props.onNewPart}
@@ -123,10 +125,11 @@ function ExampleTiles(props: { readonly examples: ReadonlyArray<StudioSample> })
 
 /** Finished examples to copy into a normal project in one press. */
 export function StartExamples(props: { readonly examples: ReadonlyArray<StudioSample> }) {
+  const t = useStudioText();
   if (props.examples.length === 0) return null;
   return (
-    <section aria-label="Get started" className={SECTION_STACK}>
-      <h2 className={MODULE_HEADING}>Get started</h2>
+    <section aria-label={t("Get started")} className={SECTION_STACK}>
+      <h2 className={MODULE_HEADING}>{t("Get started")}</h2>
       <ExampleTiles examples={props.examples} />
     </section>
   );
@@ -138,12 +141,13 @@ export function StartExamples(props: { readonly examples: ReadonlyArray<StudioSa
  * and the fold is kept on this device (`readGetStartedFolded`).
  */
 export function GetStarted(props: { readonly examples: ReadonlyArray<StudioSample> }) {
+  const t = useStudioText();
   const [folded, setFolded] = useState(readGetStartedFolded);
   const [allShown, setAllShown] = useState(false);
   if (props.examples.length === 0) return null;
   return (
     <OverviewModule
-      title="Get started"
+      title={t("Get started")}
       folded={folded}
       onFold={() => {
         setFolded(!folded);
@@ -152,7 +156,7 @@ export function GetStarted(props: { readonly examples: ReadonlyArray<StudioSampl
       action={
         props.examples.length <= STRIP_EXAMPLES ? undefined : (
           <HeadingLink
-            label={allShown ? "Fewer examples" : "All examples"}
+            label={allShown ? t("Fewer examples") : t("All examples")}
             onClick={() => setAllShown(!allShown)}
           />
         )

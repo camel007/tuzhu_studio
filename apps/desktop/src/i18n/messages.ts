@@ -46,7 +46,7 @@ export function m(message: string, variables: Readonly<Record<string, string>> =
   // Untranslated text is English, so it takes English plural rules.
   return target === undefined
     ? gtFallback(brandCopy(source), { ...options, $locale: DEFAULT_LOCALE })
-    : gtFallback(target, { ...options, $locale: activeLocale, $_fallback: source });
+    : gtFallback(brandCopy(target), { ...options, $locale: activeLocale, $_fallback: source });
 }
 
 /** Runs `listener` after each switch to a different UI language. */

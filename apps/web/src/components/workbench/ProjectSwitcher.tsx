@@ -1,3 +1,4 @@
+import { useStudioText } from "./i18n/useStudioText";
 import { useAtomValue } from "@effect/atom-react";
 import type { EnvironmentId } from "@t3tools/contracts";
 import { studioFolderKey } from "@t3tools/shared/studioProjects";
@@ -64,10 +65,11 @@ export function ProjectSwitcher(props: {
   readonly folder: string | null;
   readonly title: string;
 }) {
+  const t = useStudioText();
   const { environmentId } = props;
   const { cards } = useProjectList(environmentId);
   useNowMinute();
-  const openProject = useOpenProject();
+  const openProject = useOpenProject(environmentId);
   const navigate = useNavigate();
   const askNewProject = useAskNewProject();
   const save = useSaveStudioProject(environmentId);
@@ -154,7 +156,7 @@ export function ProjectSwitcher(props: {
               render={
                 <button
                   type="button"
-                  aria-label={`${props.title}: open the Overview`}
+                  aria-label={t("{name}: open the Overview", { name: props.title })}
                   className={cn(PILL_PART_CLASS, "min-w-0 gap-1.5 ps-2 pe-1.5")}
                   onClick={showProjectOverview}
                 />
@@ -169,7 +171,9 @@ export function ProjectSwitcher(props: {
                 {props.title}
               </span>
             </TooltipTrigger>
-            <TooltipPopup side="bottom">{`${props.title}: open its Overview`}</TooltipPopup>
+            <TooltipPopup side="bottom">
+              {t("{name}: open its Overview", { name: props.title })}
+            </TooltipPopup>
           </Tooltip>
           <span aria-hidden="true" className="h-4 w-px shrink-0 bg-border" />
           <Tooltip>
@@ -179,7 +183,7 @@ export function ProjectSwitcher(props: {
                   render={
                     <button
                       type="button"
-                      aria-label={`Project ${props.title}: switch project`}
+                      aria-label={t("Project {name}: switch project", { name: props.title })}
                       className={cn(PILL_PART_CLASS, "shrink-0 px-1.5")}
                     />
                   }
@@ -192,11 +196,13 @@ export function ProjectSwitcher(props: {
               />
             </TooltipTrigger>
             {/* One line, as the name's own tooltip: a card here stood over the tabs it points past. */}
-            <TooltipPopup side="bottom">{`Switch project (${openShortcutLabel()})`}</TooltipPopup>
+            <TooltipPopup side="bottom">
+              {t("Switch project ({shortcut})", { shortcut: openShortcutLabel() })}
+            </TooltipPopup>
           </Tooltip>
         </span>
         <PopoverPopup width="md" padding="compact" align="start" initialFocus={input}>
-          <section aria-label="This project" className="mb-2 border-b border-border pb-2">
+          <section aria-label={t("This project")} className="mb-2 border-b border-border pb-2">
             <div className="flex min-w-0 items-center gap-2 px-1 pb-1.5">
               <ProjectThumb environmentId={environmentId} project={current?.project ?? null} />
               {renaming === null ? (
@@ -213,7 +219,7 @@ export function ProjectSwitcher(props: {
                   autoFocus
                   size="sm"
                   value={renaming}
-                  aria-label="Project name"
+                  aria-label={t("Project name")}
                   onChange={(event) => setRenaming(event.target.value)}
                   onFocus={(event) => event.target.select()}
                   onBlur={rename}
@@ -239,7 +245,7 @@ export function ProjectSwitcher(props: {
                   onClick={() => setRenaming(current.project.name)}
                 >
                   <PencilIcon aria-hidden="true" />
-                  Rename
+                  {t("Rename")}
                 </button>
               )}
               {current === null || duplicate === null ? null : (
@@ -255,13 +261,13 @@ export function ProjectSwitcher(props: {
                   )}
                 >
                   <CopyIcon aria-hidden="true" />
-                  Duplicate
+                  {t("Duplicate")}
                 </button>
               )}
               {hasDesign ? (
                 <button type="button" className={actionClass} onClick={go(showVersions)}>
                   <HistoryIcon aria-hidden="true" />
-                  Versions
+                  {t("Versions")}
                 </button>
               ) : null}
               {current === null ? null : (
@@ -271,32 +277,37 @@ export function ProjectSwitcher(props: {
                   onClick={go(() => setBackingUp(true))}
                 >
                   <CloudUploadIcon aria-hidden="true" />
-                  Back up…
+                  {t("Back up…")}
                 </button>
               )}
               {canShowFolder ? (
                 <button type="button" className={actionClass} onClick={go(showFolder)}>
                   <FolderOpenIcon aria-hidden="true" />
-                  {folderLabel(serverConfig?.environment.platform.os)}
+                  {t(folderLabel(serverConfig?.environment.platform.os))}
                 </button>
               ) : null}
               {current === null ? null : (
                 <button type="button" className={actionClass} onClick={go(moveToTrash)}>
                   <Trash2Icon aria-hidden="true" />
-                  Move to Trash
+                  {t("Move to Trash")}
                 </button>
               )}
             </div>
             {/* Where it is saved, in view: a tester could not tell which folder a project was in. */}
             {props.folder === null ? null : (
               <p className="px-2 pt-1.5 text-xs break-all text-muted-foreground">
-                Saved in {folderPlace(props.folder)}
+                {t("Saved in")} {folderPlace(props.folder)}
               </p>
             )}
             <p className="px-2 pt-1.5 text-xs text-muted-foreground">
               {backup.last === null
-                ? "Only on this computer. Back up keeps a copy on GitHub or in a folder that syncs."
-                : `Backed up ${formatRelativeTimeLabel(new Date(backup.last.at).toISOString())} to ${backupPlaceLabel(backup.last.place)}.`}
+                ? t(
+                    "Only on this computer. Back up keeps a copy on GitHub or in a folder that syncs.",
+                  )
+                : t("Backed up {time} to {place}.", {
+                    time: formatRelativeTimeLabel(new Date(backup.last.at).toISOString()),
+                    place: backupPlaceLabel(backup.last.place),
+                  })}
             </p>
           </section>
           <ProjectChoices
@@ -307,12 +318,12 @@ export function ProjectSwitcher(props: {
             query={query}
             onQueryChange={setQuery}
             inputRef={input}
-            none="No other projects yet."
+            none={t("No other projects yet.")}
           />
           <div className="mt-1.5 flex flex-col border-t border-border pt-1.5">
             <button type="button" className={PROJECT_ROW_CLASS} onClick={go(askNewProject)}>
               <PlusIcon className="size-4 text-muted-foreground" aria-hidden="true" />
-              New project
+              {t("New project")}
             </button>
             <button
               type="button"
@@ -320,7 +331,7 @@ export function ProjectSwitcher(props: {
               onClick={go(() => void navigate({ to: "/" }))}
             >
               <HomeIcon className="size-4 text-muted-foreground" aria-hidden="true" />
-              Home
+              {t("Home")}
             </button>
           </div>
         </PopoverPopup>

@@ -3,9 +3,9 @@
 not the checkout's. First, every package a skill's part script names in its header imports in the app's own Python,
 where the viewer runs a part (`skill_imports`). Then, with that Python and a home of its own, it starts the bundled
 CAD server (`cad server start`: from text-to-cad 0.11.12 a command no longer starts one), asks the plugin's MCP server
-for Studio's CAD views as the app does (`views_offered`), builds the motor mount example's plate, rebuilds all of
-every example's delivered STEP files and compares each with the one the example ships with, then solves every
-example's strength study and holds each answer to the one the example ships with. Last, nothing it ran may have
+for Studio's CAD views as the app does (`views_offered`), builds the phone stand and the turbo fan, and compares
+their rebuilt STEP files with those they ship. It checks the solver on the placeholder phone and solves any
+bundled strength studies. Last, nothing it ran may have
 written outside the CAD tools' own folders (`stray_writes`). No pass, no release.
 
     python3 scripts/studio-app-check.py <the app's studio folder>
@@ -32,16 +32,13 @@ from pathlib import Path
 from queue import Empty, Queue
 from threading import Thread
 
-# The part it builds: the motor mount's plate, a model script.
-SAMPLE = "motor-mount"
-PART = "parts/motor_plate.py"
+EXAMPLES = {"phone-stand": "parts/phone_stand.py", "turbo-fan-p1s": "assemblies/turbo_fan.py"}
 # A fresh mesh of the same part lands near the shipped answer, not on it.
 STRESS_TOLERANCE = 0.25
 # `cad <type> solve`'s document type for a study's document, by its ending.
 SOLVED_TYPES = {".step": "step", ".stp": "step", ".xbf": "xbf"}
 # A rebuilt part matches its shipped STEP when solid_diff finds nothing added or removed. An assembly's solids are fused
-# first, which leaves the same sliver each way between two runs of one model: at most 0.0115% of its volume across the
-# five examples on text-to-cad 0.10.3. Its parts are held exactly, so this hides no change to a part.
+# first, which can leave the same sliver each way between two runs. Its parts are held exactly.
 ASSEMBLY_SLIVER = 0.0005
 
 
@@ -57,13 +54,26 @@ def main() -> int:
     bundle = Path(sys.argv[1]).resolve()
     python = python_of(bundle)
     samples = bundle / "sample"
+    if {path.name for path in samples.glob("*") if path.is_dir()} != EXAMPLES.keys():
+        print(f"FAIL expected {', '.join(EXAMPLES)} under {samples}", file=sys.stderr)
+        return 1
+    for name, entry in EXAMPLES.items():
+        project = samples / name
+        marker = project / "studio-sample.json"
+        card = json.loads(marker.read_text(encoding="utf-8")) if marker.is_file() else {}
+        if card.get("sample") != name or card.get("open") != entry:
+            print(f"FAIL the {name} card must open {entry}", file=sys.stderr)
+            return 1
+        for needed in (project / entry, project / "exports.py", project / card.get("picture", "")):
+            if not needed.is_file():
+                print(f"FAIL the app carries no {needed}", file=sys.stderr)
+                return 1
     # Each study beside the answer the example ships with, the folder its solve wrote (`<name>/result.json`), which
     # names the document it solved.
     studies = sorted(study for study in samples.glob("*/studies/*.study.json") if shipped_answer(study).is_file())
-    for needed in (python, samples / SAMPLE / PART):
-        if not needed.is_file():
-            print(f"FAIL the app carries no {needed}", file=sys.stderr)
-            return 1
+    if not python.is_file():
+        print(f"FAIL the app carries no {python}", file=sys.stderr)
+        return 1
     wheels = bundle / "wheels"
     if not any(wheels.glob("cad-*.whl")):
         print(f"FAIL the app carries no library wheel under {wheels}", file=sys.stderr)
@@ -76,9 +86,6 @@ def main() -> int:
     if named.returncode != 0 or named.stdout.strip():
         print(f"FAIL still installed from the build's wheel: {named.stdout.strip() or named.stderr.strip()}",
               file=sys.stderr)
-        return 1
-    if not studies:
-        print(f"FAIL the app carries no example with a strength study under {samples}", file=sys.stderr)
         return 1
     if skill_imports(bundle, python) != 0:
         return 1
@@ -131,10 +138,11 @@ def main() -> int:
                 implicit.write_text("@scene(30)\n@range(3, 8) radius = 5.0;\nreturn sphere(radius);\n", encoding="utf-8")
                 if cad_command("cad_server.cli", "gsl", "validate", str(implicit), cwd=home, timeout=300).returncode:
                     return 1
-            if cad_command("cad_server.cli", "run", PART, cwd=home / "sample" / SAMPLE, timeout=600).returncode:
-                return 1
-            failed = 0
-            for project in sorted(path.parent for path in (home / "sample").glob("*/studio-sample.json")):
+            failed = check_solver(home / "sample" / "phone-stand", home / "solved", cad_command)
+            for name, entry in EXAMPLES.items():
+                project = home / "sample" / name
+                if cad_command("cad_server.cli", "run", entry, cwd=project, timeout=600).returncode:
+                    return 1
                 failed += rebuilt_as_shipped(project, samples / project.name, home / "compared", cad_command)
             for study in studies:
                 project = home / "sample" / study.parent.parent.name
@@ -328,7 +336,9 @@ def rebuilt_as_shipped(project: Path, shipped: Path, compared: Path, cad_command
             failed += 1
             continue
         out = compared / project.name / relative.with_suffix("")
-        cad_command("cad.edit.solid_diff", str(shipped / relative), str(rebuilt), str(out), cwd=project, timeout=300)
+        # Fusing the fan's 192 solids in both assemblies can take more than five minutes.
+        timeout = 1200 if project.name == "turbo-fan-p1s" else 300
+        cad_command("cad.edit.solid_diff", str(shipped / relative), str(rebuilt), str(out), cwd=project, timeout=timeout)
         problem = step_difference(json.loads((out / "result.json").read_text(encoding="utf-8")), relative)
         if problem:
             print(f"FAIL {project.name}: {relative.as_posix()} {problem}", file=sys.stderr)
@@ -380,8 +390,33 @@ def step_difference(result: dict, relative: Path) -> str | None:
             f"{result['removed_mm3']:.3f} mm3 removed, {result['kept_mm3']:.3f} mm3 kept")
 
 
+def check_solver(project: Path, out: Path, cad_command) -> int:
+    """Exercise the bundled solver on the two flat ends of the supplied rounded block.
+
+    This synthetic test lives only in the scratch copy. Its material and load describe no actual phone.
+    """
+    study = project / "solver-check.study.json"
+    study.write_text(json.dumps({
+        "material": {"name": "Solver check material", "E_MPa": 200000.0, "nu": 0.30,
+                     "yield_MPa": 250.0, "density_t_per_mm3": 7.85e-9},
+        "fixtures": [{"type": "fixed", "faces": ["phone_placeholder/f:phone_placeholder.phone_ememna~37d8f41bd3b9"]}],
+        "loads": [{"type": "force", "faces": ["phone_placeholder/f:phone_placeholder.phone_ememna~c180dfd5ee96"],
+                   "vector_N": [0, 0, 100]}],
+        "mesh": {"size_mm": 4},
+        "checks": [{"kind": "stress"}],
+    }), encoding="utf-8")
+    solved = cad_command("cad_server.cli", "step", "solve", "parts/phone_placeholder.step",
+                         "--study", study.name, "--out", str(out), "--json", cwd=project, timeout=900)
+    if solved.returncode:
+        return 1
+    # Reference solve with cad 0.11.30 and CalculiX 2.23 on the shipped STEP.
+    return held_to_shipped("solver check", solved.stdout, {
+        "measurements": {"max_von_mises_MPa": 0.5386, "checks": [{"status": "passes"}]},
+    })
+
+
 def held_to_shipped(name: str, stdout: str, shipped: dict) -> int:
-    """The solve's answer beside the example's: forces in balance, stress near the shipped run's, the same verdicts.
+    """The solve beside its reference: forces in balance, stress near the reference run, the same verdicts.
     Both are text-to-cad 0.11's `result.json`, whose numbers are its `measurements`."""
     line = next((line for line in reversed(stdout.splitlines()) if line.startswith("{")), "")
     result = json.loads(line) if line else {}
@@ -393,16 +428,16 @@ def held_to_shipped(name: str, stdout: str, shipped: dict) -> int:
         problems.append(f"the supports do not carry the load: applied {applied} N, reaction {reaction} N")
     stress, shipped_stress = summary.get("max_von_mises_MPa"), expected["max_von_mises_MPa"]
     if not isinstance(stress, (int, float)) or abs(stress - shipped_stress) > STRESS_TOLERANCE * shipped_stress:
-        problems.append(f"peak stress {stress} MPa, where the example's run found {shipped_stress} MPa")
+        problems.append(f"peak stress {stress} MPa, where the reference run found {shipped_stress} MPa")
     statuses = [check.get("status") for check in summary.get("checks") or []]
     if statuses != [check["status"] for check in expected["checks"]]:
-        problems.append(f"the checks say {statuses}, where the example's run says "
+        problems.append(f"the checks say {statuses}, where the reference run says "
                         f"{[check['status'] for check in expected['checks']]}")
     if problems:
         for problem in problems:
             print(f"FAIL {name}: {problem}", file=sys.stderr)
         return 1
-    print(f"ok   {name}: {stress} MPa peak (the example's run: {shipped_stress} MPa), checks {statuses}")
+    print(f"ok   {name}: {stress} MPa peak (reference: {shipped_stress} MPa), checks {statuses}")
     return 0
 
 

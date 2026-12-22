@@ -1,3 +1,4 @@
+import { useStudioText } from "../workbench/i18n/useStudioText";
 import { SettingsGroup } from "./SettingsGroup";
 import { AuthSettingsWriteScope } from "@t3tools/contracts";
 import { usePrimaryEnvironmentId, usePrimaryEnvironment } from "../../state/environments";
@@ -359,7 +360,8 @@ export function SettingsRow({
   const targetRef = useSettingsSearchTarget<HTMLDivElement>(rowProps.id);
   // The engineering interface leaves coding rows out and words others plainly.
   const engineering = useEngineeringInterface();
-  const engineeringCopy = engineeringSettingCopy(rowProps.id, engineering);
+  const t = useStudioText();
+  const engineeringCopy = engineeringSettingCopy(rowProps.id, engineering, t);
   const shownTitle = engineeringCopy?.title ?? title;
   const primarySettingsAvailable = usePrimarySettingsAvailable();
   const context = useOptionalSettingsScope();

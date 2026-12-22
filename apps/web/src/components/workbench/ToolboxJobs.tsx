@@ -1,3 +1,4 @@
+import { useStudioText } from "./i18n/useStudioText";
 import type { EnvironmentId } from "@t3tools/contracts";
 import { ChevronDownIcon, type LucideIcon } from "lucide-react";
 import { useId, useState } from "react";
@@ -46,9 +47,10 @@ export function SectionJobs(props: {
   readonly partName?: string | null;
   readonly environmentId?: EnvironmentId | null;
 }) {
+  const t = useStudioText();
   return (
-    <section aria-label={props.section.title} className="flex min-w-0 flex-col gap-1">
-      <h4 className={cn(GROUP_LABEL, "px-1")}>{props.section.title}</h4>
+    <section aria-label={t(props.section.title)} className="flex min-w-0 flex-col gap-1">
+      <h4 className={cn(GROUP_LABEL, "px-1")}>{t(props.section.title)}</h4>
       <ul className="flex min-w-0 flex-col gap-0.5">
         {props.section.actions.map((action) => (
           <li key={action.id}>
@@ -89,6 +91,7 @@ function ToolRow(props: {
   readonly partName: string | null;
   readonly environmentId: EnvironmentId | null;
 }) {
+  const t = useStudioText();
   const { action, icon: Icon, worksOn, start } = props;
   const [open, setOpen] = useState(false);
   const describedBy = useId();
@@ -105,7 +108,7 @@ function ToolRow(props: {
       <div className="flex min-w-0 items-start gap-2.5 p-1.5">
         <button
           type="button"
-          aria-label={action.label}
+          aria-label={t(action.label)}
           aria-expanded={open}
           aria-controls={detailsId}
           aria-describedby={describedBy}
@@ -123,7 +126,7 @@ function ToolRow(props: {
           </span>
           <span className="flex min-w-0 flex-1 flex-col gap-0.5">
             <span className="flex min-w-0 items-center gap-1 text-sm leading-tight font-medium text-foreground">
-              {action.label}
+              {t(action.label)}
               <ChevronDownIcon
                 aria-hidden="true"
                 className={cn(
@@ -133,23 +136,23 @@ function ToolRow(props: {
               />
             </span>
             <span id={describedBy} className="text-xs leading-snug text-muted-foreground">
-              {worksOn ?? action.gets}
+              {t(worksOn ?? action.gets)}
             </span>
           </span>
         </button>
         {props.pinnable ? (
           <span className="relative mt-0.5 h-6 w-7 shrink-0">
-            <PinStar jobId={action.id} name={action.label} />
+            <PinStar jobId={action.id} name={t(action.label)} />
           </span>
         ) : null}
         <Button
           size="sm-pill"
           variant="secondary"
-          aria-label={`${starts ? "Start" : "Run"} ${action.label}`}
+          aria-label={t(starts ? "Start {name}" : "Run {name}", { name: t(action.label) })}
           disabled={starts ? false : !fits || props.disabled}
           onClick={starts ? () => props.onStart(start) : props.onRun}
         >
-          {starts ? "Start" : "Run"}
+          {t(starts ? "Start" : "Run")}
         </Button>
       </div>
       {open ? (
@@ -177,6 +180,7 @@ function ToolDetails(props: {
   readonly partName: string | null;
   readonly environmentId: EnvironmentId | null;
 }) {
+  const t = useStudioText();
   const { action } = props;
   const entry = entryOfAction(action.id);
   const rows: ReadonlyArray<readonly [string, string]> = [
@@ -194,20 +198,20 @@ function ToolDetails(props: {
             environmentId={props.environmentId}
             className="w-full rounded-md border border-border"
           />
-          <figcaption className="text-xs text-muted-foreground">Example result</figcaption>
+          <figcaption className="text-xs text-muted-foreground">{t("Example result")}</figcaption>
         </figure>
       )}
       <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-1.5 text-xs">
         {rows.map(([label, value]) => (
-          <div key={label} className="contents">
-            <dt className="text-muted-foreground">{label}</dt>
-            <dd className="text-foreground">{value}</dd>
+          <div key={t(label)} className="contents">
+            <dt className="text-muted-foreground">{t(label)}</dt>
+            <dd className="text-foreground">{t(value)}</dd>
           </div>
         ))}
       </dl>
       {props.worksOn === null && props.partName !== null ? (
         <p className="text-xs text-muted-foreground">
-          Run asks the AI agent:{" "}
+          {t("Run asks the AI agent:")}{" "}
           <span className="text-foreground">“{plainPrompt(action.prompt(props.partName))}”</span>
         </p>
       ) : null}

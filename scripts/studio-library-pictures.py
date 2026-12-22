@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Draws the library's covers from Studio's examples' real files, as one family.
+"""Draws the library's covers from CAD files and checked results.
 
 Every cover is 640x400, and the Toolbox shows it square, so what it shows stays inside the middle
 400. There are two kinds, and `COVERS` holds the recipe of each:
@@ -17,21 +17,22 @@ draws both. A real stress plot keeps its own colours, in the picture.
 Law 4 holds here: nothing on a cover is a figure, and a cover that shows a result reads it from the
 result's own file. Red, amber and green mark only a real finding.
 
-Each example's card picture (its studio-sample.json `picture`) is bundled too, as
-pictures/examples/<id>.webp at the same size and quality, the part alone on nothing; `--examples`
-bakes these alone.
+Each example's card picture (its studio-sample.json `picture`) is bundled in pictures/examples/.
+The fan supplies its own transparent PNG. The stand is cut out as a WebP. `--examples` bakes these alone.
 
-A picture no cover names any more is removed. Nothing is written into the examples.
+The Toolbox keeps its published covers when their source projects are absent. To redraw
+those covers, pass the original source collection separately with --cover-sources. This
+does not add those projects to Studio's examples.
 
-    text-to-cad/.venv/bin/python scripts/studio-library-pictures.py [--examples] [cover ...]
+    text-to-cad/.venv/bin/python scripts/studio-library-pictures.py [--examples] [--cover-sources DIR] [cover ...]
 """
 
 from __future__ import annotations
 
+import argparse
 import json
 import math
 import re
-import sys
 from dataclasses import dataclass
 from functools import lru_cache
 from pathlib import Path
@@ -42,7 +43,8 @@ from scipy import ndimage
 
 ROOT = Path(__file__).resolve().parent.parent
 SAMPLES = ROOT / "studio-sample"
-SERVO = SAMPLES / "servo-bracket"
+COVER_SOURCES: Path
+SERVO: Path
 LIBRARY = ROOT / "apps" / "web" / "src" / "components" / "workbench" / "library"
 PICTURES = LIBRARY / "pictures"
 COVERS_FILE = PICTURES / "covers.json"
@@ -393,7 +395,8 @@ def step_part(path: str):
     import build123d
     import trimesh
 
-    shape = build123d.import_step(SAMPLES / path)
+    root = SAMPLES if path.startswith("phone-stand/") else COVER_SOURCES
+    shape = build123d.import_step(root / path)
     solids = shape.solids()
     meshes = []
     for solid in solids:
@@ -1211,7 +1214,7 @@ def cover_nest():
     """Real flat patterns, the bracket's and the shelf bracket's, nested on a sheet of stock: the
     outlines are real, the nest is an illustration."""
     servo, servo_bends = cut_shapes(SERVO / "cut" / "servo_bracket_cut.dxf")
-    shelf, shelf_bends = cut_shapes(SAMPLES / "shelf-bracket" / "cut" / "shelf_bracket_cut.dxf")
+    shelf, shelf_bends = cut_shapes(COVER_SOURCES / "shelf-bracket" / "cut" / "shelf_bracket_cut.dxf")
     cover, marks = sheet()
     left, top = SHEET["x"] + 14, SHEET["y"] + 14
     cell_w = (SHEET["w"] - 28 - 8) / 2
@@ -2056,22 +2059,51 @@ def bake_examples() -> None:
     (PICTURES / "examples").mkdir(exist_ok=True)
     for marker in sorted(SAMPLES.glob("*/studio-sample.json")):
         card = marker.parent / json.loads(marker.read_text(encoding="utf-8"))["picture"]
-        with Image.open(card) as image:
-            fit(on_nothing(image)).save(PICTURES / "examples" / f"{marker.parent.name}.webp", "WEBP", quality=QUALITY)
-        print(f"pictures/examples/{marker.parent.name}.webp, from {marker.parent.name}/{card.name}")
+        if marker.parent.name == "turbo-fan-p1s":
+            destination = PICTURES / "examples" / "turbo-fan-p1s.png"
+            destination.write_bytes(card.read_bytes())
+        else:
+            destination = PICTURES / "examples" / f"{marker.parent.name}.webp"
+            with Image.open(card) as image:
+                fit(on_nothing(image)).save(destination, "WEBP", quality=QUALITY)
+        print(f"pictures/examples/{destination.name}, from {marker.parent.name}/{card.name}")
 
 
 def main() -> int:
-    if sys.argv[1:] == ["--examples"]:
+    global COVER_SOURCES, SERVO
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--examples", action="store_true", help="only refresh the catalog's example cards")
+    parser.add_argument("--cover-sources", type=Path, help="additional project folders for Toolbox illustrations")
+    parser.add_argument("covers", nargs="*")
+    args = parser.parse_args()
+    if args.examples:
+        if args.covers:
+            parser.error("--examples takes no Toolbox cover names")
         bake_examples()
         return 0
-    names = sys.argv[1:]
+    names = args.covers
     unknown = [name for name in names if name not in COVERS]
     if unknown:
         raise SystemExit(f"no cover named {', '.join(unknown)}; the covers are {', '.join(COVERS)}")
+    available = {"fdm", "board-review"}
+    if (ORBIT / "orbit.kicad_pcb").is_file():
+        available.update(name for name in COVERS if name.startswith("board"))
+    if args.cover_sources:
+        COVER_SOURCES = args.cover_sources
+        SERVO = COVER_SOURCES / "servo-bracket"
+        available.update(name for name in COVERS if not name.startswith("board"))
+    missing = set(names) - available
+    if missing:
+        parser.error(f"missing source for {', '.join(sorted(missing))}. Supply --cover-sources or build the orbit PCB.")
+    if not names and len(available) < len(COVERS):
+        # A partial redraw must keep the committed Toolbox metadata and images for every other job.
+        if not COVERS_FILE.is_file():
+            parser.error(f"partial redraw requires {COVERS_FILE}")
+        names = [name for name in COVERS if name in available]
+        print(f"Keeping {len(COVERS) - len(names)} published Toolbox covers without local sources.")
     PICTURES.mkdir(exist_ok=True)
     draw_covers(names)
-    if not names:
+    if not args.covers:
         bake_examples()
     return 0
 

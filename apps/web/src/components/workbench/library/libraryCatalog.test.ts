@@ -54,13 +54,23 @@ const ownWords = (skill: string) =>
     )?.[1] ?? "",
   );
 
-/** The sample's outputs that could not be made, so their entries show no example. */
-const NOT_MADE = [
-  "doc:concepts",
-  "doc:print",
+/** The entries demonstrated with a finished file from either sample. */
+const WITH_EXAMPLE = [
+  "doc:assembly",
+  "doc:design-review",
+  "doc:drawing",
+  "doc:exploded",
+  "doc:export",
+  "doc:fit-mass",
+  "doc:manufacturing-check",
+  "doc:motion-video",
+  "doc:part",
+  "doc:parts-list",
+  "doc:pictures",
+  "doc:prd",
   "doc:render",
-  "skill:text-to-cad/implicits",
-  "skill:text-to-cad/print3d",
+  "skill:text-to-cad/cad",
+  "skill:text-to-cad/engineering-drawing",
   "skill:text-to-cad/render",
 ];
 
@@ -361,31 +371,37 @@ describe("library catalog", () => {
     expect(availability(own, [])).toEqual({ on: true });
   });
 
-  it("has a real example for every entry", () => {
+  it("offers an example only for entries with a file in a shipped project", () => {
     expect(TEXT_TO_CAD_SKILLS).toHaveLength(11);
     const entries = [...LIBRARY_DOCUMENTS, ...librarySkills([textToCad(true)])];
     expect(Object.keys(EXAMPLES).toSorted()).toEqual(entries.map((entry) => entry.id).toSorted());
-    expect(entries.filter((entry) => entry.example === null).map((entry) => entry.id)).toEqual(
-      NOT_MADE,
-    );
-    // Each file in the example its entry names, the servo bracket where it names none.
-    const files = entries.flatMap((entry) =>
-      entry.example === null ? [] : [NodePath.join(entry.exampleIn!, entry.example)],
-    );
-    expect(files.filter((file) => !NodeFS.existsSync(NodePath.join(SAMPLES, file)))).toEqual([]);
+    const linked = entries.filter((entry) => entry.example !== null);
+    expect(linked.map((entry) => entry.id).toSorted()).toEqual(WITH_EXAMPLE);
+    for (const entry of entries) {
+      if (entry.example === null) {
+        expect(entry.exampleIn, entry.id).toBeNull();
+        continue;
+      }
+      expect(["phone-stand", "turbo-fan-p1s"], entry.id).toContain(entry.exampleIn);
+      const file = NodePath.join(SAMPLES, entry.exampleIn!, entry.example);
+      expect(NodeFS.statSync(file).isFile(), entry.id).toBe(true);
+    }
   });
 
-  it("opens 3D PMI's example on the motor mount's plate, the part that carries PMI", () => {
-    expect(LIBRARY_DOCUMENTS.find((entry) => entry.id === "doc:pmi")).toMatchObject({
-      example: "parts/motor_plate.py",
-      exampleIn: "motor-mount",
+  it("opens the stand as a part and the fan as an assembly with finished views", () => {
+    expect(doc("doc:part")).toMatchObject({
+      exampleIn: "phone-stand",
+      example: "parts/phone_stand.py",
     });
-    const plate = NodeFS.readFileSync(
-      NodePath.join(SAMPLES, "motor-mount", "parts", "motor_plate.py"),
-      "utf8",
-    );
-    expect(plate).toMatch(/from cad\.build123d import \(annotate,/);
-    expect(plate).toMatch(/annotate\(/);
+    expect(doc("doc:assembly")).toMatchObject({
+      exampleIn: "turbo-fan-p1s",
+      example: "assemblies/turbo_fan.py",
+    });
+    expect(doc("doc:exploded").example).toBe("pictures/exploded.png");
+    const render = librarySkills([textToCad(true)]).find((skill) => skill.name === "render");
+    expect(render).toMatchObject({ exampleIn: "turbo-fan-p1s", example: "pictures/hero.png" });
+    expect(doc("doc:render").example).toBe(render?.example);
+    expect(doc("doc:pmi").example).toBeNull();
   });
 });
 
@@ -460,6 +476,6 @@ function exampleOfEntry(id: string) {
   const item = (libraryExamples as Record<string, { sample?: string; example: string } | null>)[id];
   return {
     example: item?.example ?? null,
-    exampleIn: item === null || item === undefined ? null : (item.sample ?? "servo-bracket"),
+    exampleIn: item === null || item === undefined ? null : (item.sample ?? "phone-stand"),
   };
 }

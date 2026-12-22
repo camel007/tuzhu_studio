@@ -6,6 +6,8 @@ import {
   mFallback as realMFallback,
   T as RealT,
   useGT as useT3GT,
+  useLocale,
+  useMessages as useOriginalMessages,
   type useMessages as realUseMessages,
   Var,
 } from "gt-react";
@@ -59,12 +61,15 @@ const brandGT = (gt: GTFunction): GTFunction => {
 };
 
 export function useGT(source?: Parameters<typeof useT3GT>[0]): GTFunction {
-  return brandGT(useT3GT(source));
+  const raw = useT3GT(source);
+  return useLocale() === "zh" ? raw : brandGT(raw);
 }
 
 // gt-react's own useMessages, over the useGT above.
 export function useMessages(source?: Parameters<typeof useT3GT>[0]) {
   const realGT = useT3GT(source);
+  const original = useOriginalMessages(source);
+  if (useLocale() === "zh") return original;
   let messages = brandedMessages.get(realGT);
   if (messages === undefined) {
     const gt = brandGT(realGT);
@@ -98,7 +103,7 @@ const brandNode = (node: ReactNode): ReactNode => {
 
 export function T(props: ComponentProps<typeof RealT>): ReactElement {
   const { children, ...rest } = props;
-  if (!hasT3Text(children)) return createElement(RealT, props);
+  if (useLocale() === "zh" || !hasT3Text(children)) return createElement(RealT, props);
   const branded = brandNode(children);
   // `rest` lacks only `children`, which follow as arguments.
   const realProps = rest as ComponentProps<typeof RealT>;

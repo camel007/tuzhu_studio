@@ -1,3 +1,4 @@
+import { useStudioText } from "./i18n/useStudioText";
 import type { EnvironmentId } from "@t3tools/contracts";
 import { studioFolderKey } from "@t3tools/shared/studioProjects";
 import { CommandIcon, FolderIcon, FolderOpenIcon, FolderPlusIcon } from "lucide-react";
@@ -25,6 +26,7 @@ export function AddFolderMenu(props: {
   readonly exclude: ReadonlyArray<string>;
   readonly onAdd: (folder: string) => void;
 }) {
+  const t = useStudioText();
   const folders = useEnvironmentFolders(props.environmentId);
   const pick = usePickFolder(props.environmentId);
   const excluded = new Set(props.exclude.map(studioFolderKey));
@@ -36,12 +38,12 @@ export function AddFolderMenu(props: {
     <Menu>
       <MenuTrigger render={<Button variant="outline" size="sm" />}>
         <FolderPlusIcon />
-        Add a folder
+        {t("Add a folder")}
       </MenuTrigger>
       <MenuPopup align="start" side="bottom" sideOffset={6} className="max-h-80">
         {offered.length === 0 ? null : (
           <MenuGroup>
-            <MenuGroupLabel>Folders in Studio</MenuGroupLabel>
+            <MenuGroupLabel>{t("Folders in Studio")}</MenuGroupLabel>
             {offered.map((project) => (
               <MenuItem key={project.id} onClick={() => props.onAdd(project.workspaceRoot)}>
                 <FolderIcon />
@@ -54,7 +56,7 @@ export function AddFolderMenu(props: {
         {pick === null ? (
           <MenuItem onClick={() => openCommandPalette({ open: "add-project" })}>
             <CommandIcon />
-            Add a folder to Studio first
+            {t("Add a folder to Studio first")}
           </MenuItem>
         ) : (
           <MenuItem
@@ -65,7 +67,7 @@ export function AddFolderMenu(props: {
             }
           >
             <FolderOpenIcon />
-            Choose a folder...
+            {t("Choose a folder...")}
           </MenuItem>
         )}
       </MenuPopup>

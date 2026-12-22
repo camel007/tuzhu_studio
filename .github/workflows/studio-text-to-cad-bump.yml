@@ -17,6 +17,7 @@ concurrency:
 
 jobs:
   bump:
+    if: github.repository == 'amywork777/studio'
     name: Offer the latest text-to-cad
     runs-on: ubuntu-24.04
     timeout-minutes: 30

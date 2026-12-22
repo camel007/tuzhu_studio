@@ -1,3 +1,4 @@
+import { useStudioText } from "../workbench/i18n/useStudioText";
 import { msg, useGT, useMessages } from "gt-react";
 
 import { WorkspaceBreadcrumb, WorkspaceBreadcrumbItem } from "../WorkspaceBreadcrumb";
@@ -19,12 +20,13 @@ function settingsBreadcrumbLabel(pathname: string): string | null {
 
 /** A settings page's name, as its breadcrumb and its title say it; null for an unnamed page. */
 export function useSettingsPageLabel(pathname: string): string | null {
+  const t = useStudioText();
   const m = useMessages();
   const engineering = useEngineeringInterface();
   const label = settingsBreadcrumbLabel(pathname);
   return label === null
     ? null
-    : settingsSectionLabel(pathname.replace(/\/+$/, ""), m(label), engineering);
+    : t(settingsSectionLabel(pathname.replace(/\/+$/, ""), m(label), engineering));
 }
 
 /**

@@ -1,3 +1,4 @@
+import { english, type StudioText } from "./i18n/useStudioText";
 import { create } from "zustand";
 
 import { formatShortcutLabel } from "~/keybindings";
@@ -21,12 +22,15 @@ export interface TourStep {
  * The steps in this computer's own words (`platform`, the browser's `navigator.platform`): its file
  * manager's name, and Cmd or Ctrl for a tab's number.
  */
-export const tourSteps = (platform: string): ReadonlyArray<TourStep> => [
+export const tourSteps = (platform: string, t: StudioText = english): ReadonlyArray<TourStep> => [
   {
     target: '[data-tour="project"]',
     sidebar: true,
     title: "This is your project",
-    body: `Everything you make lives inside it. Every project is listed here, with its chats under it: click one to fold it, or its … to rename it, back it up or show it in ${getLocalFileManagerName(platform)}.`,
+    body: t(
+      "Everything you make lives inside it. Every project is listed here, with its chats under it: click one to fold it, or its … to rename it, back it up or show it in {manager}.",
+      { manager: getLocalFileManagerName(platform) },
+    ),
   },
   {
     target: "[data-pinned-project-tab]",
@@ -36,10 +40,22 @@ export const tourSteps = (platform: string): ReadonlyArray<TourStep> => [
   {
     target: "[data-right-panel-tab-list]",
     title: "Your tabs",
-    body: `What you opened lately, like browser tabs. Ctrl+Tab goes round them, and ${formatShortcutLabel(
-      { key: "1", modKey: true, metaKey: false, ctrlKey: false, shiftKey: false, altKey: false },
-      platform,
-    )} to 9 jumps to one.`,
+    body: t(
+      "What you opened lately, like browser tabs. Ctrl+Tab goes round them, and {shortcut} to 9 jumps to one.",
+      {
+        shortcut: formatShortcutLabel(
+          {
+            key: "1",
+            modKey: true,
+            metaKey: false,
+            ctrlKey: false,
+            shiftKey: false,
+            altKey: false,
+          },
+          platform,
+        ),
+      },
+    ),
   },
   {
     target: "[data-studio-new-tab]",

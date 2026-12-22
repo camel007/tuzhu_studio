@@ -4,6 +4,7 @@ import { STUDIO_PROJECT_KINDS, studioFolderName } from "@t3tools/shared/studioPr
 import { FolderIcon, FolderOpenIcon } from "lucide-react";
 import { useState } from "react";
 
+import { useStudioText } from "./i18n/useStudioText";
 import { openCommandPalette } from "~/commandPaletteBus";
 import { isElectron } from "~/env";
 import { useNowMinute } from "~/hooks/useNowMinute";
@@ -42,8 +43,6 @@ const PART_KIND = STUDIO_PROJECT_KINDS.find((kind) => kind.id === "part")!;
 /** Each folder's Make a project under way: a second press while it is made does nothing more. */
 const madeProjectsUnderWay = new Map<string, Promise<void>>();
 
-const threadCount = (count: number) => (count === 1 ? "1 thread" : `${count} threads`);
-
 function LooseFolderRow(props: {
   readonly folder: EnvironmentProject;
   readonly threads: number;
@@ -52,6 +51,7 @@ function LooseFolderRow(props: {
   /** Its project is being made: Make a project takes no press. */
   readonly making: boolean;
 }) {
+  const t = useStudioText();
   return (
     <li className="flex min-w-0 items-center gap-2 border-b border-border pe-3">
       <button
@@ -65,11 +65,11 @@ function LooseFolderRow(props: {
           {props.folder.workspaceRoot}
         </span>
         <span className="shrink-0 text-xs text-muted-foreground tabular-nums">
-          {threadCount(props.threads)}
+          {props.threads === 1 ? t("1 thread") : t("{count} threads", { count: props.threads })}
         </span>
       </button>
       <Button variant="ghost-muted" size="sm" disabled={props.making} onClick={props.onMakeProject}>
-        Make a project
+        {t("Make a project")}
       </Button>
     </li>
   );
@@ -86,9 +86,10 @@ export function ProjectsHome() {
 }
 
 function ProjectsHomeFor(props: { readonly environmentId: EnvironmentId }) {
+  const t = useStudioText();
   const { environmentId } = props;
   const { list, cards, loose } = useProjectList(environmentId);
-  const openProject = useOpenProject();
+  const openProject = useOpenProject(environmentId);
   const [query, setQuery] = useState("");
   // Engineering has Studio's top bar and plain words; engineering with code keeps the old header.
   const engineering = useEngineeringInterface();
@@ -131,8 +132,8 @@ function ProjectsHomeFor(props: { readonly environmentId: EnvironmentId }) {
               <Input
                 type="search"
                 size="sm"
-                placeholder="Find a project"
-                aria-label="Find a project"
+                placeholder={t("Find a project")}
+                aria-label={t("Find a project")}
                 value={query}
                 onChange={(event) => setQuery(event.target.value)}
               />
@@ -140,24 +141,23 @@ function ProjectsHomeFor(props: { readonly environmentId: EnvironmentId }) {
           </StudioTopBar>
         ) : (
           <WorkspacePageHeader electron={isElectron} className="border-b border-border">
-            <span className="text-sm font-medium text-foreground">Projects</span>
+            <span className="text-sm font-medium text-foreground">{t("Projects")}</span>
           </WorkspacePageHeader>
         )}
         <ImportDropZone>
           <div className="min-h-0 flex-1 overflow-y-auto scrollbar-gutter-both">
             <WorkspacePageContainer>
               <PageTitle
-                title="Projects"
+                title={t("Projects")}
                 count={cards.length}
                 lede={
                   engineering || !list ? undefined : (
                     <>
-                      Each project is a folder in{" "}
+                      {t("Each project is a folder in")}{" "}
                       <span className="text-foreground select-all">{list.folder}</span>
                       {list.git
-                        ? ", which keeps every change as a version you can go back to."
-                        : // oxlint-disable-next-line t3code/studio-engineering-words -- Names the program the person must install.
-                          ". Install git to give each one its own history. "}
+                        ? t(", which keeps every change as a version you can go back to.")
+                        : t(". Install git to give each one its own history. ")}
                       {list.git ? null : <GitInstallSteps environmentId={environmentId} />}
                     </>
                   )
@@ -173,7 +173,7 @@ function ProjectsHomeFor(props: { readonly environmentId: EnvironmentId }) {
                         onClick={() => openCommandPalette({ open: "add-project" })}
                       >
                         <FolderOpenIcon />
-                        Add a folder
+                        {t("Add a folder")}
                       </Button>
                     )}
                     <StudioNew
@@ -191,17 +191,17 @@ function ProjectsHomeFor(props: { readonly environmentId: EnvironmentId }) {
                 <p className="py-6 text-center text-sm text-muted-foreground">
                   {cards.length === 0
                     ? engineering
-                      ? "No projects yet. Start one with New, or Import what you have."
-                      : "No projects yet. Start one with New, or make one of a folder below."
-                    : "No project matches that."}
+                      ? t("No projects yet. Start one with New, or Import what you have.")
+                      : t("No projects yet. Start one with New, or make one of a folder below.")
+                    : t("No project matches that.")}
                 </p>
               ) : (
                 <div className={SECTION_STACK}>
                   {starred.length === 0 ? null : (
-                    <TileGroup label="Starred">{starred.map(tile)}</TileGroup>
+                    <TileGroup label={t("Starred")}>{starred.map(tile)}</TileGroup>
                   )}
                   {rest.length === 0 ? null : (
-                    <TileGroup label={starred.length === 0 ? null : "Recent"}>
+                    <TileGroup label={starred.length === 0 ? null : t("Recent")}>
                       {rest.map(tile)}
                     </TileGroup>
                   )}
@@ -209,12 +209,12 @@ function ProjectsHomeFor(props: { readonly environmentId: EnvironmentId }) {
               )}
               {importActions === null ? null : (
                 <p className="text-center text-xs text-muted-foreground">
-                  Drop files or a folder anywhere here to import them.
+                  {t("Drop files or a folder anywhere here to import them.")}
                 </p>
               )}
               {loose.length === 0 ? null : (
-                <section aria-label="Folders in no project" className={SECTION_STACK}>
-                  <h2 className={MODULE_HEADING}>Folders in no project</h2>
+                <section aria-label={t("Folders in no project")} className={SECTION_STACK}>
+                  <h2 className={MODULE_HEADING}>{t("Folders in no project")}</h2>
                   <ul className="flex flex-col border-t border-border">
                     {loose.map(({ folder, threads: own }) => (
                       <LooseFolderRow

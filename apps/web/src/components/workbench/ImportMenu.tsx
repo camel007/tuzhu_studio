@@ -1,6 +1,7 @@
 import { FileInputIcon } from "lucide-react";
 import type { ReactElement } from "react";
 
+import { useStudioText } from "./i18n/useStudioText";
 import { Button } from "../ui/button";
 import { Menu, MenuItem, MenuPopup, MenuTrigger } from "../ui/menu";
 
@@ -19,31 +20,32 @@ export function ImportMenu(props: {
   readonly hints?: { readonly pick: string; readonly scan: string };
 }) {
   const hints = props.hints;
-  const label = hints ? "Import into this project" : "Import";
+  const t = useStudioText();
+  const label = t(hints ? "Import into this project" : "Import");
   const items = (
     <MenuPopup align={props.trigger === undefined ? "end" : "start"} side="bottom" sideOffset={6}>
       <MenuItem onClick={() => void props.actions.pick()}>
         {hints ? (
           <span className="flex flex-col items-start">
-            Files or a folder
+            {t("Files or a folder")}
             <span className="text-xs text-muted-foreground">{hints.pick}</span>
           </span>
         ) : (
-          "Files or a folder"
+          t("Files or a folder")
         )}
       </MenuItem>
       <MenuItem onClick={props.actions.scan}>
         {hints ? (
           <span className="flex flex-col items-start">
-            Scan this computer
+            {t("Scan this computer")}
             <span className="text-xs text-muted-foreground">{hints.scan}</span>
           </span>
         ) : (
-          "Scan this computer"
+          t("Scan this computer")
         )}
       </MenuItem>
       {hints === undefined && props.actions.restore !== undefined ? (
-        <MenuItem onClick={props.actions.restore}>Restore a backup</MenuItem>
+        <MenuItem onClick={props.actions.restore}>{t("Restore a backup")}</MenuItem>
       ) : null}
     </MenuPopup>
   );
@@ -51,7 +53,7 @@ export function ImportMenu(props: {
     <Menu>
       <MenuTrigger render={<Button variant="outline" size="sm" aria-label={label} title={label} />}>
         <FileInputIcon aria-hidden="true" />
-        <span className="@max-[40rem]/toolbar:hidden">Import</span>
+        <span className="@max-[40rem]/toolbar:hidden">{t("Import")}</span>
       </MenuTrigger>
       {items}
     </Menu>

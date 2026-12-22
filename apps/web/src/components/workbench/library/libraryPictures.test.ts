@@ -98,8 +98,14 @@ describe("library covers", () => {
       withFileTypes: true,
     })
       .filter((entry) => entry.isDirectory() && !entry.name.startsWith("."))
-      .map((entry) => entry.name);
-    expect(examples).toContain("servo-bracket");
+      .map((entry) => entry.name)
+      .toSorted();
+    expect(examples).toEqual(["phone-stand", "turbo-fan-p1s"]);
+    const pictures = NodeFS.readdirSync(NodePath.join(import.meta.dirname, "pictures", "examples"))
+      .filter((name) => /\.(webp|png)$/.test(name))
+      .map((name) => NodePath.parse(name).name)
+      .toSorted();
+    expect(pictures).toEqual(examples);
     expect(examples.filter((id) => examplePictureOf(id) === null)).toEqual([]);
     expect(examplePictureOf("no-such-example")).toBeNull();
   });

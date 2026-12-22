@@ -1,3 +1,4 @@
+import { useStudioText } from "./i18n/useStudioText";
 import { useAtomValue } from "@effect/atom-react";
 import type { EnvironmentId } from "@t3tools/contracts";
 import { ToolCaseIcon } from "lucide-react";
@@ -28,6 +29,7 @@ export function ProjectStarters(props: {
   readonly cwd: string;
   readonly composerRef: ComposerHandleRef;
 }) {
+  const t = useStudioText();
   const { environmentId, cwd } = props;
   const { canReadFiles } = useFilesystemReadAccess(environmentId);
   const recent = useEnvironmentQuery(
@@ -58,7 +60,7 @@ export function ProjectStarters(props: {
     <div className="pointer-events-auto mt-4 grid grid-cols-2 gap-1">
       {noAgent ? (
         <p className="col-span-2 pb-1 text-xs text-muted-foreground">
-          {NO_AGENT}. Connect one in Settings to start a job.
+          {t(NO_AGENT)}. {t("Connect an agent in Settings to start a job.")}
         </p>
       ) : null}
       {starters.map((starter) => {
@@ -80,7 +82,7 @@ export function ProjectStarters(props: {
               className={`mt-0.5 size-3.5 shrink-0 ${fileTint(starter.kind)}`}
               aria-hidden="true"
             />
-            <span className="min-w-0">{starter.label}</span>
+            <span className="min-w-0">{t(starter.label)}</span>
           </button>
         );
       })}
@@ -91,7 +93,7 @@ export function ProjectStarters(props: {
         onClick={() => void openToolbox()}
       >
         <ToolCaseIcon className="mt-0.5 size-3.5 shrink-0" aria-hidden="true" />
-        <span className="min-w-0">More tools…</span>
+        <span className="min-w-0">{t("More tools…")}</span>
       </button>
     </div>
   );

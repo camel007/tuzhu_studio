@@ -99,15 +99,13 @@ describe("filterLibrary", () => {
 
 describe("findInLibrary", () => {
   const example = (id: string, name: string) =>
-    ({ id, name, shows: ["Sheet metal"] }) as unknown as StudioSample;
-  const examples = [
-    example("servo-bracket", "Servo bracket"),
-    example("shelf-bracket", "Shelf bracket"),
-  ];
+    ({ id, name, shows: ["Assembly"] }) as unknown as StudioSample;
+  const examples = [example("phone-stand", "Phone stand"), example("turbo-fan-p1s", "Turbo fan")];
 
   it("finds the Library's examples by name, as its search box does", () => {
-    const found = findInLibrary(examples, LIBRARY_DOCUMENTS, "bracket", 8);
-    expect(found.examples.map((sample) => sample.name)).toEqual(["Servo bracket", "Shelf bracket"]);
+    const found = findInLibrary(examples, LIBRARY_DOCUMENTS, "fan", 8);
+    expect(found.examples.map((sample) => sample.name)).toEqual(["Turbo fan"]);
+    expect(findInLibrary(examples, LIBRARY_DOCUMENTS, "assembly", 8).examples).toEqual(examples);
     expect(findInLibrary(examples, LIBRARY_DOCUMENTS, "turbine", 8).examples).toEqual([]);
   });
 
@@ -122,7 +120,7 @@ describe("findInLibrary", () => {
       examples: [],
       documents: [],
     });
-    expect(findInLibrary(examples, LIBRARY_DOCUMENTS, "bracket", 1).examples).toHaveLength(1);
+    expect(findInLibrary(examples, LIBRARY_DOCUMENTS, "assembly", 1).examples).toHaveLength(1);
   });
 });
 

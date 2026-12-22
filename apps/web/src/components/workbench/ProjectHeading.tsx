@@ -1,3 +1,4 @@
+import { useStudioText } from "./i18n/useStudioText";
 import type { StudioProjectBrief } from "@t3tools/contracts";
 import {
   CircleCheckIcon,
@@ -43,13 +44,16 @@ export function ProjectHeading(props: {
   /** What Back up sends (`ProjectBackup`); null where it can't. */
   readonly backup: ProjectBackupTarget | null;
 }) {
+  const t = useStudioText();
   const [editing, setEditing] = useState(false);
   const properties = props.brief === null ? "" : propertiesLine({ ...props.brief, material: "" });
   const words = statusWords(props.status);
   const more = (backUp: (() => void) | null) => (
     <Menu>
       <MenuTrigger
-        render={<Button variant="ghost-muted" size="icon-xs" aria-label="More for the project" />}
+        render={
+          <Button variant="ghost-muted" size="icon-xs" aria-label={t("More for the project")} />
+        }
       >
         <EllipsisIcon />
       </MenuTrigger>
@@ -58,27 +62,27 @@ export function ProjectHeading(props: {
         {properties === "" && props.setup === null ? null : (
           <MenuItem disabled={props.setup === null} onClick={() => setEditing(true)}>
             <SlidersHorizontalIcon />
-            {props.setup === null ? "Properties" : "Edit properties"}
+            {props.setup === null ? t("Properties") : t("Edit properties")}
             {properties === "" ? null : <MenuItemDetail>{properties}</MenuItemDetail>}
           </MenuItem>
         )}
         {backUp === null ? null : (
           <MenuItem onClick={backUp}>
             <CloudUploadIcon />
-            Back up…
+            {t("Back up…")}
           </MenuItem>
         )}
         {props.onShowFolder === null ? null : (
           <MenuItem onClick={props.onShowFolder}>
             <FolderOpenIcon />
-            Show in Finder
+            {t("Show in Finder")}
           </MenuItem>
         )}
       </MenuPopup>
     </Menu>
   );
   return (
-    <header aria-label="Project" className="flex min-w-0 flex-col gap-2">
+    <header aria-label={t("Project")} className="flex min-w-0 flex-col gap-2">
       <div className="flex min-w-0 flex-wrap items-center justify-between gap-x-4 gap-y-2">
         <div className="flex min-w-0 flex-wrap items-center gap-2">
           <h1 className="text-lg leading-6 font-semibold text-foreground">{props.name}</h1>
@@ -87,16 +91,18 @@ export function ProjectHeading(props: {
             return (
               <Badge key={word.text} variant={variant}>
                 <Icon aria-hidden="true" />
-                {word.text}
+                {t(word.text.replace(/^\d+/, "{count}"), {
+                  count: props.status[word.tone === "warning" ? "warnings" : word.tone],
+                })}
               </Badge>
             );
           })}
         </div>
-        <div role="toolbar" aria-label="Project actions" className="flex items-center gap-1.5">
+        <div role="toolbar" aria-label={t("Project actions")} className="flex items-center gap-1.5">
           {props.exportMenu}
           {props.onOpenPart === null ? null : (
             <Button size="xs" onClick={props.onOpenPart}>
-              Open part
+              {t("Open part")}
             </Button>
           )}
           {props.backup === null ? (
@@ -125,10 +131,11 @@ export function ProjectAbout(props: {
   /** Brings the chats waiting on the person into view. */
   readonly onShowChats: (() => void) | null;
 }) {
+  const t = useStudioText();
   const meta = props.built !== null || props.exported !== null || props.waiting > 0;
   if (props.purpose === "" && !meta) return null;
   return (
-    <section aria-label="About the project" className="flex min-w-0 flex-col gap-1">
+    <section aria-label={t("About the project")} className="flex min-w-0 flex-col gap-1">
       {props.purpose === "" ? null : (
         <p className="text-sm text-muted-foreground">{props.purpose}</p>
       )}
@@ -139,7 +146,11 @@ export function ProjectAbout(props: {
               {props.built.text}
             </span>
           )}
-          {props.exported === null ? null : <span>Exported {props.exported}</span>}
+          {props.exported === null ? null : (
+            <span>
+              {t("Exported")} {props.exported}
+            </span>
+          )}
           {props.waiting === 0 ? null : (
             <Button
               size="xs"
@@ -148,7 +159,7 @@ export function ProjectAbout(props: {
               disabled={props.onShowChats === null}
             >
               <MessageCircleIcon />
-              Needs you: {props.waiting}
+              {t("Needs you: {count}", { count: props.waiting })}
             </Button>
           )}
         </div>

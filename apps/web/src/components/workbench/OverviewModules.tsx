@@ -1,3 +1,4 @@
+import { useStudioText } from "./i18n/useStudioText";
 import { ChevronDownIcon, type LucideIcon } from "lucide-react";
 import type { EnvironmentId, ScopedThreadRef } from "@t3tools/contracts";
 import { type ReactNode, useState } from "react";
@@ -66,13 +67,18 @@ export function ShowAll(props: {
   readonly count?: number;
   readonly onToggle: () => void;
 }) {
+  const t = useStudioText();
   return (
     <button
       type="button"
       onClick={props.onToggle}
       className="self-start text-xs text-muted-foreground underline-offset-2 outline-none hover:text-foreground hover:underline focus-visible:underline"
     >
-      {props.all ? "Show fewer" : `Show all${props.count === undefined ? "" : ` ${props.count}`}`}
+      {props.all
+        ? t("Show fewer")
+        : props.count === undefined
+          ? t("Show all")
+          : t("Show all {count}", { count: props.count })}
     </button>
   );
 }
@@ -242,6 +248,7 @@ export function FileCard(props: {
   /** Under its name: what was made from it, for a part (its checks, drawing, manufacturing files). */
   readonly footer?: ReactNode;
 }) {
+  const t = useStudioText();
   const Icon = KIND_ICONS[props.file.group];
   const photo = PHOTO.test(props.file.path);
   return (
@@ -249,7 +256,7 @@ export function FileCard(props: {
       <button
         type="button"
         onClick={props.onOpen}
-        aria-label={`Open ${props.file.title}`}
+        aria-label={t("Open {name}", { name: props.file.title })}
         className="flex aspect-[4/3] min-w-0 items-center justify-center overflow-hidden rounded-lg border border-border bg-(--model-ground) outline-none transition-colors duration-150 hover:border-foreground/25 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
       >
         {props.picture ? (
@@ -281,7 +288,7 @@ export function FileCard(props: {
       <div className="flex min-w-0 flex-col">
         <span className="truncate text-sm font-medium text-foreground">{props.file.title}</span>
         <span className="truncate text-xs text-muted-foreground">
-          {props.file.kind}
+          {t(props.file.kind)}
           {props.place === undefined ? "" : ` · ${props.place}`}
         </span>
       </div>
@@ -332,6 +339,7 @@ export function FilesModule(props: {
   /** A link at the heading's end: Documents' New document. */
   readonly action?: ReactNode;
 }) {
+  const t = useStudioText();
   const [all, setAll] = useState(false);
   const shown = all ? props.files : props.files.slice(0, FIRST_FILES);
   const engineering = useEngineeringInterface();
@@ -342,7 +350,7 @@ export function FilesModule(props: {
   const roots = [...new Set(shown.map(({ root }) => root))];
   return (
     <OverviewModule
-      title={props.group}
+      title={t(props.group)}
       icon={KIND_ICONS[props.group]}
       count={props.files.length}
       folded={props.folded}
@@ -375,14 +383,17 @@ export function StartModule(props: {
   readonly byHand: boolean;
   readonly onStartPart: (() => void) | null;
 }) {
+  const t = useStudioText();
   return (
-    <section aria-label="Parts" className={SECTION_STACK}>
-      <h2 className={MODULE_HEADING}>Parts</h2>
+    <section aria-label={t("Parts")} className={SECTION_STACK}>
+      <h2 className={MODULE_HEADING}>{t("Parts")}</h2>
       <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
         <p className="text-xs text-muted-foreground">
           {props.byHand
-            ? "No part yet. Start a part by hand, or describe it in the chat."
-            : "No parts yet. Describe the part in the chat and the agent drafts it, or start one by hand."}
+            ? t("No part yet. Start a part by hand, or describe it in the chat.")
+            : t(
+                "No parts yet. Describe the part in the chat and the agent drafts it, or start one by hand.",
+              )}
         </p>
         {props.onStartPart === null ? null : (
           <Button
@@ -390,7 +401,7 @@ export function StartModule(props: {
             variant={props.byHand ? "default" : "outline"}
             onClick={props.onStartPart}
           >
-            Start a part by hand
+            {t("Start a part by hand")}
           </Button>
         )}
       </div>

@@ -1,7 +1,3 @@
-// @effect-diagnostics nodeBuiltinImport:off - reads the examples' own results in studio-sample/.
-import * as NodeFS from "node:fs";
-import * as NodePath from "node:path";
-
 import { describe, expect, it } from "vite-plus/test";
 
 import {
@@ -20,9 +16,6 @@ import {
   worstStatus,
 } from "./checkResults";
 import { classifyProjectFile, type ProjectFile } from "./projectFiles";
-
-/** The examples Studio ships, each with the results of its own runs. */
-const SAMPLES = NodePath.join(import.meta.dirname, "..", "..", "..", "..", "..", "studio-sample");
 
 const casting = JSON.stringify({
   document: "/work/demo/bossbar.step",
@@ -383,11 +376,11 @@ describe("check results", () => {
 
   it("keeps a note about the run out of the status and the headline, and in the result's list", () => {
     // text-to-cad's `solver_note` is about the run (a slow solve, a finer solve skipped), not the
-    // part: the motor mount's plate, at a safety factor of 521, is a pass and reads as one.
+    // part. A passing strength check still reads as a pass.
     const answer = (findings: unknown[], safety: number) =>
       JSON.stringify({
         ok: true,
-        path: "/work/motor-mount/parts/motor_plate.step",
+        path: "/work/parts/plate.step",
         findings,
         measurements: {
           safety_factor: safety,
@@ -402,12 +395,17 @@ describe("check results", () => {
       location: null,
       hint: null,
     };
-    const passed = parseCheckResult("studies/motor_plate/result.json", answer([slow], 521.397))!;
-    expect(passed.status).toBe("ready");
-    expect(passed.headline).toBe("Holds the load, safety factor 521");
-    expect(passed.issues).toEqual([
-      { severity: "warning", summary: slow.message, detail: null, note: true },
-    ]);
+    for (const [safety, rounded] of [
+      [521.397, "521"],
+      [3.74, "3.7"],
+    ] as const) {
+      const passed = parseCheckResult("studies/plate/result.json", answer([slow], safety))!;
+      expect(passed.status).toBe("ready");
+      expect(passed.headline).toBe(`Holds the load, safety factor ${rounded}`);
+      expect(passed.issues).toEqual([
+        { severity: "warning", summary: slow.message, detail: null, note: true },
+      ]);
+    }
 
     // A real warning beside it still makes the status and the headline, and is listed first.
     const margin = {
@@ -417,10 +415,15 @@ describe("check results", () => {
       location: null,
       hint: "safety factor 1.4, margin 2",
     };
-    const thin = parseCheckResult("studies/shelf/result.json", answer([slow, margin], 1.472))!;
+    const skipped = { ...slow, message: "Skipped the finer solve" };
+    const deflection = { ...margin, code: "deflection", message: "Check the deflection" };
+    const thin = parseCheckResult(
+      "studies/plate/result.json",
+      answer([slow, margin, skipped, deflection], 1.472),
+    )!;
     expect(thin.status).toBe("warnings");
     expect(thin.headline).toBe(margin.message);
-    expect(thin.issues.map((issue) => issue.note ?? false)).toEqual([false, true]);
+    expect(thin.issues.map((issue) => issue.note ?? false)).toEqual([false, false, true, true]);
     // A hint that is the finding's numbers, not a fix, is asked about as what the check adds.
     expect(proposeFixPrompt(thin, thin.issues[0]!)).toContain(
       "The check adds: safety factor 1.4, margin 2.",
@@ -434,30 +437,6 @@ describe("check results", () => {
     expect(failed.status).toBe("fix");
     expect(failed.headline).toBe("The solve did not finish");
     expect(failed.issues.map((issue) => issue.note ?? false)).toEqual([false, true]);
-  });
-
-  it("reads the examples' strength checks as they ship: a note about the run alone is a pass", () => {
-    const shipped = (sample: string, study: string) =>
-      parseCheckResult(
-        `studies/${study}/result.json`,
-        NodeFS.readFileSync(
-          NodePath.join(SAMPLES, sample, "studies", study, "result.json"),
-          "utf8",
-        ),
-      )!;
-    expect(shipped("motor-mount", "motor_plate")).toMatchObject({
-      status: "ready",
-      headline: "Holds the load, safety factor 521",
-    });
-    expect(shipped("servo-bracket", "servo_bracket")).toMatchObject({
-      status: "ready",
-      headline: "Holds the load, safety factor 3.7",
-    });
-    // The shelf bracket's margin is thin: that is its warning, and its notes come after.
-    const shelf = shipped("shelf-bracket", "shelf_bracket");
-    expect(shelf.status).toBe("warnings");
-    expect(shelf.headline).toMatch(/^It holds, but only 1\.4× the load/);
-    expect(shelf.issues.map((issue) => issue.note ?? false)).toEqual([false, false, true, true]);
   });
 
   it("reads a 0.11 CAM plan's verdict as the part's check, and files it with the part", () => {
@@ -575,11 +554,11 @@ describe("check results", () => {
 
   it("leaves a copied example's check unmarked: its model has never been built", () => {
     const copied = parseCheckResult(
-      "studies/servo_bracket/result.json",
-      JSON.stringify({ document: "parts/servo_bracket.step", findings: [] }),
+      "studies/plate/result.json",
+      JSON.stringify({ document: "parts/plate.step", findings: [] }),
       "2026-11-06T09:00:00.000Z",
     )!;
-    expect(checkOutOfDate(copied, file("parts/servo_bracket.step"))).toBe(false);
+    expect(checkOutOfDate(copied, file("parts/plate.step"))).toBe(false);
     // Its first build rewrites the check (`copyThenOpen`), which then comes after that build.
     expect(
       checkOutOfDate({ written: copied.written! + 60 }, { version: String(copied.written! + 30) }),

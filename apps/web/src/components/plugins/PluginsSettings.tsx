@@ -1,3 +1,4 @@
+import { useStudioText } from "../workbench/i18n/useStudioText";
 import { useAtomValue } from "@effect/atom-react";
 import {
   pluginViewsWithEntrypoint,
@@ -53,13 +54,14 @@ const COMPATIBILITY_BADGE = {
 } as const;
 
 function CompatibilityBadge(props: { compatibility: PluginCompatibility }) {
+  const t = useStudioText();
   return (
     <Badge
       variant={COMPATIBILITY_BADGE[props.compatibility.level]}
       title={props.compatibility.notes.join("\n") || undefined}
     >
       {props.compatibility.level === "works" ? <CheckIcon aria-hidden="true" /> : null}
-      {props.compatibility.label}
+      {t(props.compatibility.label)}
     </Badge>
   );
 }
@@ -71,16 +73,17 @@ const failureMessage = (result: Parameters<typeof squashAtomCommandFailure>[0]) 
 
 /** Settings › Plugins: what this environment has installed, and every catalog to install from. */
 export function PluginsSettingsPanel() {
+  const t = useStudioText();
   const { environment } = useSettingsScope();
   const environmentId =
     environment?.connection.phase === "connected" ? environment.environmentId : null;
   return (
     <SettingsPageContainer>
       {environmentId === null ? (
-        <SettingsSection title="Plugins">
+        <SettingsSection title={t("Plugins")}>
           <SettingsRow
-            title="No environment connected"
-            description="Plugins install on an environment. Connect one to manage its plugins."
+            title={t("No environment connected")}
+            description={t("Plugins install on an environment. Connect one to manage its plugins.")}
           />
         </SettingsSection>
       ) : (
@@ -91,6 +94,7 @@ export function PluginsSettingsPanel() {
 }
 
 function PluginsSettings({ environmentId }: { environmentId: EnvironmentId }) {
+  const t = useStudioText();
   const canManage = useAtomValue(pluginEnvironment.install.permissionAtom(environmentId));
   const list = useEnvironmentQuery(pluginEnvironment.list({ environmentId, input: {} }));
   const [query, setQuery] = useState("");
@@ -200,7 +204,7 @@ function PluginsSettings({ environmentId }: { environmentId: EnvironmentId }) {
           <span className="flex flex-col gap-1">
             <span className="flex items-center gap-2">
               <CompatibilityBadge compatibility={plugin.compatibility} />
-              {busy ? <span>{busy}…</span> : null}
+              {busy ? <span>{t(busy)}…</span> : null}
             </span>
             {/* A failed server's error is also the plugin's: say it once, by the server. */}
             {plugin.error && serverErrors.length === 0 ? (
@@ -208,7 +212,7 @@ function PluginsSettings({ environmentId }: { environmentId: EnvironmentId }) {
             ) : null}
             {serverErrors.map((server) => (
               <span className="text-destructive-foreground" key={server.name}>
-                {server.name}: {server.error ?? "failed to start"}
+                {server.name}: {server.error ?? t("failed to start")}
               </span>
             ))}
           </span>
@@ -226,11 +230,13 @@ function PluginsSettings({ environmentId }: { environmentId: EnvironmentId }) {
                   )
                 }
               >
-                Update
+                {t("Update")}
               </Button>
             ) : null}
             <Switch
-              aria-label={`${plugin.enabled ? "Disable" : "Enable"} ${plugin.displayName}`}
+              aria-label={t(plugin.enabled ? "Disable {name}" : "Enable {name}", {
+                name: plugin.displayName,
+              })}
               checked={plugin.enabled}
               disabled={!canManage || busy !== undefined}
               onCheckedChange={(enabled) =>
@@ -243,7 +249,7 @@ function PluginsSettings({ environmentId }: { environmentId: EnvironmentId }) {
               <MenuTrigger
                 render={
                   <Button
-                    aria-label={`More actions for ${plugin.displayName}`}
+                    aria-label={t("More actions for {name}", { name: plugin.displayName })}
                     size="icon-sm"
                     variant="ghost-muted"
                   />
@@ -257,7 +263,7 @@ function PluginsSettings({ environmentId }: { environmentId: EnvironmentId }) {
                     key={`${choice.view.server}/${choice.view.tool}`}
                     onClick={() => setOpenView(choice)}
                   >
-                    Open {choice.view.title}
+                    {t("Open {name}", { name: choice.view.title })}
                   </MenuItem>
                 ))}
                 {views.length > 0 ? <MenuSeparator /> : null}
@@ -267,7 +273,10 @@ function PluginsSettings({ environmentId }: { environmentId: EnvironmentId }) {
                     disabled={!canManage || busy !== undefined}
                     onClick={async () => {
                       const confirmed = await requestConfirmDialog(
-                        `Uninstall ${plugin.displayName}? Its servers stop and its files are removed from this environment.`,
+                        t(
+                          "Uninstall {name}? Its servers stop and its files are removed from this environment.",
+                          { name: plugin.displayName },
+                        ),
                       );
                       if (confirmed !== true) return;
                       await run(plugin.id, "Uninstalling", () =>
@@ -275,7 +284,7 @@ function PluginsSettings({ environmentId }: { environmentId: EnvironmentId }) {
                       );
                     }}
                   >
-                    Uninstall
+                    {t("Uninstall")}
                   </MenuItem>
                 )}
               </MenuPopup>
@@ -297,7 +306,10 @@ function PluginsSettings({ environmentId }: { environmentId: EnvironmentId }) {
   const catalogRow = (entry: PluginCatalogEntry) => {
     const busy = pending[entry.key];
     const marketplace = entry.marketplaces[0]?.name;
-    const byline = [entry.publisher ? `by ${entry.publisher}` : null, marketplace]
+    const byline = [
+      entry.publisher ? t("by {publisher}", { publisher: entry.publisher }) : null,
+      marketplace,
+    ]
       .filter(Boolean)
       .join(" · ");
     return (
@@ -314,7 +326,7 @@ function PluginsSettings({ environmentId }: { environmentId: EnvironmentId }) {
         control={
           entry.installedId !== null ? (
             <Button size="sm" variant="ghost-muted" disabled>
-              Installed
+              {t("Installed")}
             </Button>
           ) : (
             <Button
@@ -329,7 +341,7 @@ function PluginsSettings({ environmentId }: { environmentId: EnvironmentId }) {
                 )
               }
             >
-              {busy ? "Installing…" : "Install"}
+              {busy ? t("Installing…") : t("Install")}
             </Button>
           )
         }
@@ -347,20 +359,24 @@ function PluginsSettings({ environmentId }: { environmentId: EnvironmentId }) {
       {!canManage ? (
         <Alert variant="info">
           <AlertDescription>
-            This connection can browse plugins but lacks permission to install or change them.
+            {t(
+              "This connection can browse plugins but lacks permission to install or change them.",
+            )}
           </AlertDescription>
         </Alert>
       ) : null}
 
-      <SettingsSection id="installed-plugins" title="Installed">
+      <SettingsSection id="installed-plugins" title={t("Installed")}>
         {list.error ? (
-          <SettingsRow title="Could not load installed plugins" description={list.error} />
+          <SettingsRow title={t("Could not load installed plugins")} description={list.error} />
         ) : list.data === null ? (
-          <SettingsRow title="Loading installed plugins…" />
+          <SettingsRow title={t("Loading installed plugins…")} />
         ) : plugins.length === 0 ? (
           <SettingsRow
-            title="No plugins installed"
-            description="Install one below. Its tools and skills reach every provider in this environment."
+            title={t("No plugins installed")}
+            description={t(
+              "Install one below. Its tools and skills reach every provider in this environment.",
+            )}
           />
         ) : (
           plugins.map(installedRow)
@@ -369,7 +385,7 @@ function PluginsSettings({ environmentId }: { environmentId: EnvironmentId }) {
 
       <SettingsSection
         id="plugin-catalog"
-        title="Browse"
+        title={t("Browse")}
         headerAction={
           <Button
             size="sm"
@@ -382,7 +398,7 @@ function PluginsSettings({ environmentId }: { environmentId: EnvironmentId }) {
             }
           >
             <RefreshIcon size="sm" refreshing={refreshing || fetchingCatalogs} />
-            Refresh
+            {t("Refresh")}
           </Button>
         }
       >
@@ -392,8 +408,12 @@ function PluginsSettings({ environmentId }: { environmentId: EnvironmentId }) {
               <SearchIcon />
             </InputGroupAddon>
             <InputGroupInput
-              aria-label="Search plugins"
-              placeholder={totalPlugins > 0 ? `Search ${totalPlugins} plugins` : "Search plugins"}
+              aria-label={t("Search plugins")}
+              placeholder={
+                totalPlugins > 0
+                  ? t("Search {count} plugins", { count: totalPlugins })
+                  : t("Search plugins")
+              }
               size="sm"
               type="search"
               value={query}
@@ -413,20 +433,24 @@ function PluginsSettings({ environmentId }: { environmentId: EnvironmentId }) {
         {failedCatalogs.map((entry) => (
           <SettingsRow
             key={entry.id}
-            title={`${entry.name} is unavailable`}
+            title={t("{name} is unavailable", { name: entry.name })}
             description={entry.error ?? entry.source}
           />
         ))}
         {catalog.error ? (
-          <SettingsRow title="Could not load the catalog" description={catalog.error} />
+          <SettingsRow title={t("Could not load the catalog")} description={catalog.error} />
         ) : visibleEntries === null ? (
-          <SettingsRow title="Loading plugins…" />
+          <SettingsRow title={t("Loading plugins…")} />
         ) : visibleEntries.length === 0 && fetchingCatalogs ? (
-          <SettingsRow title="Fetching plugin catalogs…" />
+          <SettingsRow title={t("Fetching plugin catalogs…")} />
         ) : visibleEntries.length === 0 ? (
           <SettingsRow
-            title={submittedQuery ? `No plugins match "${submittedQuery}"` : "No plugins found"}
-            description={submittedQuery ? "Try a broader search." : undefined}
+            title={
+              submittedQuery
+                ? t('No plugins match "{query}"', { query: submittedQuery })
+                : t("No plugins found")
+            }
+            description={submittedQuery ? t("Try a broader search.") : undefined}
           />
         ) : (
           visibleEntries.map(catalogRow)
@@ -434,7 +458,7 @@ function PluginsSettings({ environmentId }: { environmentId: EnvironmentId }) {
         {entries !== null && !showAll && entries.length > INITIAL_CATALOG_ROWS ? (
           <div className="px-3 py-2">
             <Button size="sm" variant="ghost-muted" onClick={() => setShowAll(true)}>
-              Show all {catalog.data?.matchCount ?? entries.length}
+              {t("Show all {count}", { count: catalog.data?.matchCount ?? entries.length })}
             </Button>
           </div>
         ) : null}

@@ -1,3 +1,4 @@
+import { useStudioText } from "./i18n/useStudioText";
 import { ToolCaseIcon } from "lucide-react";
 
 import { Button } from "../ui/button";
@@ -12,13 +13,14 @@ export function ToolboxButton(props: {
   readonly label: string;
   readonly onToggle: () => void;
 }) {
+  const t = useStudioText();
   return (
     <span className="flex shrink-0" data-studio-tab-row-control="">
       <Button
         variant="ghost"
         size="sm"
-        aria-label={props.label}
-        title={props.label}
+        aria-label={t(props.label)}
+        title={t(props.label)}
         aria-haspopup="dialog"
         aria-expanded={props.open}
         // Pressed while its popup is open, as Import's menu trigger is.
@@ -29,7 +31,7 @@ export function ToolboxButton(props: {
         onClick={props.onToggle}
       >
         <ToolCaseIcon aria-hidden="true" />
-        Toolbox
+        {t("Toolbox")}
       </Button>
     </span>
   );

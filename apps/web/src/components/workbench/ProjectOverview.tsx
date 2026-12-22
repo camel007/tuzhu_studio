@@ -1,3 +1,4 @@
+import { useStudioText } from "./i18n/useStudioText";
 import type {
   EnvironmentId,
   ScopedProjectRef,
@@ -104,6 +105,12 @@ const STATUS_ORDER: Record<CheckStatus | "none", number> = {
 const FIRST_ISSUES = 5;
 const RECENT_THREADS = 5;
 
+function displayBuild(text: string, t: ReturnType<typeof useStudioText>) {
+  if (text.startsWith("Built ")) return t("Built {time}", { time: text.slice(6) });
+  if (text.startsWith("Saved ")) return t("Saved {time}", { time: text.slice(6) });
+  return t(text);
+}
+
 const sentenceCase = (words: string) => words.charAt(0).toUpperCase() + words.slice(1);
 
 interface Issue {
@@ -159,6 +166,7 @@ function LeadFacts(props: {
   /** The checks alone: the project's heading already says its units, material and last build. */
   readonly checksOnly: boolean;
 }) {
+  const t = useStudioText();
   const { part } = props;
   useNowMinute();
   const shown = usePartContext(props.threadRef)?.part ?? null;
@@ -179,19 +187,21 @@ function LeadFacts(props: {
   if (props.checksOnly && checks.length === 0) return null;
   return (
     <dl className="flex min-w-0 flex-wrap items-baseline gap-x-4 gap-y-1">
-      {props.checksOnly ? null : <LeadFact label="Units">{facts?.units ?? props.units}</LeadFact>}
+      {props.checksOnly ? null : (
+        <LeadFact label={t("Units")}>{facts?.units ?? props.units}</LeadFact>
+      )}
       {material === null || props.checksOnly ? null : (
-        <LeadFact label="Material" tone={material.missing ? "faint" : "default"}>
-          {material.text}
+        <LeadFact label={t("Material")} tone={material.missing ? "faint" : "default"}>
+          {material.missing ? t("No material") : material.text}
         </LeadFact>
       )}
       {build === null || props.checksOnly ? null : (
-        <LeadFact label="Build" labelHidden tone={build.failed ? "error" : "default"}>
-          {build.text}
+        <LeadFact label={t("Build")} labelHidden tone={build.failed ? "error" : "default"}>
+          {displayBuild(build.text, t)}
         </LeadFact>
       )}
       {checks.length === 0 ? null : (
-        <LeadFact label="Checks" labelHidden={props.checksOnly}>
+        <LeadFact label={t("Checks")} labelHidden={props.checksOnly}>
           <span
             className={
               props.checksOnly ? "flex min-w-0 flex-col gap-1" : "flex min-w-0 flex-wrap gap-1"
@@ -234,6 +244,7 @@ function LeadPart(props: {
   /** The project's key facts (`ProjectFacts`), beside the picture as its hero; null for none. */
   readonly facts?: ReactNode | null;
 }) {
+  const t = useStudioText();
   const { part } = props;
   const pictures = usePictures({
     environmentId: props.environmentId,
@@ -249,13 +260,13 @@ function LeadPart(props: {
   return (
     // Side by side on a wide Overview, the picture beside what its checks found: one block, not two.
     <section
-      aria-label="Lead part"
+      aria-label={t("Lead part")}
       className="flex min-w-0 flex-col gap-3 @2xl:flex-row @2xl:items-start @2xl:gap-5"
     >
       <button
         type="button"
         onClick={props.onOpen}
-        aria-label={`Open ${part.file.title} in the viewer`}
+        aria-label={t("Open {name} in the viewer", { name: part.file.title })}
         className="flex aspect-[4/3] max-h-64 shrink-0 items-center @2xl:w-80 justify-center overflow-hidden rounded-lg border border-border bg-(--model-ground) outline-none transition-opacity duration-150 hover:opacity-90 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
       >
         {picture ? (
@@ -276,15 +287,15 @@ function LeadPart(props: {
           <div className="flex min-w-0 flex-col gap-0.5">
             <p className={outOfDate ? STATUS_TONE.warnings : undefined}>
               {status !== null
-                ? `${sentenceCase(STATUS[status].caption)} on ${name}`
+                ? t("{status} on {name}", { status: t(sentenceCase(STATUS[status].caption)), name })
                 : outOfDate
-                  ? `${name} changed since its last check`
-                  : "No checks run yet"}
+                  ? t("{name} changed since its last check", { name })
+                  : t("No checks run yet")}
               {props.where === undefined ? "" : ` · ${props.where}`}
             </p>
             {status === null && !outOfDate && props.onRunCheck !== null ? (
               <button type="button" onClick={props.onRunCheck} className={LEAD_LINK_CLASS}>
-                Run strength check
+                {t("Run strength check")}
               </button>
             ) : null}
             {outOfDate ? (
@@ -325,10 +336,10 @@ function LeadPart(props: {
             <button
               type="button"
               onClick={props.onOpen}
-              aria-label={`Sizes: open ${part.file.title} at its sizes`}
+              aria-label={t("Sizes: open {name} at its sizes", { name: part.file.title })}
               className={LEAD_LINK_CLASS}
             >
-              Sizes
+              {t("Sizes")}
             </button>
           </div>
         </div>
@@ -347,6 +358,7 @@ function OpenIssues(props: {
   /** Brings the chat into view, where an ask is written. */
   readonly onShowChat: () => void;
 }) {
+  const t = useStudioText();
   const [all, setAll] = useState(false);
   const shown = all ? props.issues : props.issues.slice(0, FIRST_ISSUES);
   const propose = (entry: Issue) => {
@@ -361,9 +373,9 @@ function OpenIssues(props: {
     composer.focusAtEnd();
   };
   return (
-    <section aria-label="Open issues" className={SECTION_STACK}>
+    <section aria-label={t("Open issues")} className={SECTION_STACK}>
       <h2 className={MODULE_HEADING}>
-        Open issues
+        {t("Open issues")}
         {props.issues.length > 0 ? (
           <span className="tabular-nums text-muted-foreground">{props.issues.length}</span>
         ) : null}
@@ -371,8 +383,8 @@ function OpenIssues(props: {
       {props.issues.length === 0 ? (
         <p className="text-xs text-muted-foreground">
           {props.checked
-            ? "Nothing open. Every check that has run passed."
-            : "No checks have run yet. Open a part and use Check to run one."}
+            ? t("Nothing open. Every check that has run passed.")
+            : t("No checks have run yet. Open a part and use Check to run one.")}
         </p>
       ) : (
         <ul className="flex flex-col border-t border-border">
@@ -390,7 +402,7 @@ function OpenIssues(props: {
                     ) : (
                       <TriangleAlertIcon aria-hidden="true" />
                     )}
-                    {error ? "Fails" : "Warning"}
+                    {error ? t("Fails") : t("Warning")}
                   </Badge>
                   <p className="min-w-0 flex-1 text-sm text-foreground">{entry.issue.summary}</p>
                 </div>
@@ -403,11 +415,11 @@ function OpenIssues(props: {
                 <div className="flex flex-wrap gap-2">
                   {props.composerRef === null ? null : (
                     <Button size="sm" variant="outline" onClick={() => propose(entry)}>
-                      Propose a fix
+                      {t("Propose a fix")}
                     </Button>
                   )}
                   <Button size="sm" variant="ghost-muted" onClick={() => props.onShow(entry)}>
-                    Show the result
+                    {t("Show the result")}
                   </Button>
                 </div>
               </li>
@@ -502,6 +514,7 @@ export function ProjectOverview(props: {
     readonly cwd: string;
   } | null;
 }) {
+  const t = useStudioText();
   const folderChecks = useProjectChecks({
     environmentId: props.environmentId,
     folders: props.folders,
@@ -714,17 +727,17 @@ export function ProjectOverview(props: {
     const material = props.heading.brief?.material.trim() ?? "";
     const count = madePartCount(allParts.map((part) => part.file));
     const facts = [
-      ...(material === "" ? [] : [{ label: "Material", value: material }]),
-      ...(count === 0 ? [] : [{ label: "Parts", value: String(count) }]),
-      ...(size === null ? [] : [{ label: "Size", value: sizeWords(size) }]),
+      ...(material === "" ? [] : [{ label: t("Material"), value: material }]),
+      ...(count === 0 ? [] : [{ label: t("Parts"), value: String(count) }]),
+      ...(size === null ? [] : [{ label: t("Size"), value: sizeWords(size) }]),
     ];
     const links: ProjectLink[] = [
       ...(drawing === undefined
         ? []
         : [
             {
-              label: drawings === 1 ? "Drawing" : `Drawings ${drawings}`,
-              opens: "Open the drawing",
+              label: drawings === 1 ? t("Drawing") : t("Drawings {count}", { count: drawings }),
+              opens: t("Open the drawing"),
               onPress: () => props.onOpen(drawing.root, drawing.path),
             },
           ]),
@@ -732,8 +745,8 @@ export function ProjectOverview(props: {
         ? []
         : [
             {
-              label: "Parts list",
-              opens: "Open the parts list",
+              label: t("Parts list"),
+              opens: t("Open the parts list"),
               onPress: () => props.onOpen(partsList.root, partsList.path),
             },
           ]),
@@ -748,7 +761,7 @@ export function ProjectOverview(props: {
     props.heading === null ? null : (
       <ProjectAbout
         purpose={props.heading.purpose}
-        built={leadBuild}
+        built={leadBuild === null ? null : { ...leadBuild, text: displayBuild(leadBuild.text, t) }}
         exported={stats?.exported ?? null}
         waiting={status.waiting}
         onShowChats={
@@ -792,7 +805,7 @@ export function ProjectOverview(props: {
           {props.heading === null ? null : about}
           {props.readme}
           {reading ? (
-            <p className="text-xs text-muted-foreground">Reading the project</p>
+            <p className="text-xs text-muted-foreground">{t("Reading the project")}</p>
           ) : engineering ? null : (
             // Studio's way to start a part is New, in the toolbar; Files below says so.
             <StartModule byHand={props.byHand} onStartPart={props.onStartPart} />
@@ -802,7 +815,7 @@ export function ProjectOverview(props: {
         // The part first, large, with what the project is beside it; outside Engineering under its name.
         <div className={SECTION_STACK}>
           {props.heading === null ? (
-            <PageTitle title={lead.file.title} label={lead.file.kind} />
+            <PageTitle title={lead.file.title} label={t(lead.file.kind)} />
           ) : null}
           <div
             className={
@@ -886,7 +899,7 @@ export function ProjectOverview(props: {
           : designModules.map((module) => (
               <OverviewModule
                 key={module.group}
-                title={module.group}
+                title={t(module.group)}
                 icon={KIND_ICONS[module.group]}
                 count={module.count}
                 wide
@@ -925,7 +938,9 @@ export function ProjectOverview(props: {
               onFold={() => toggle(group)}
               onOpen={props.onOpen}
               {...(group === "Documents" && props.onNewDocument !== null
-                ? { action: <HeadingLink label="New document" onClick={props.onNewDocument} /> }
+                ? {
+                    action: <HeadingLink label={t("New document")} onClick={props.onNewDocument} />,
+                  }
                 : {})}
             />
           ),
@@ -936,7 +951,7 @@ export function ProjectOverview(props: {
             className={cn("flex min-w-0 flex-col", !engineering && "@3xl:col-span-2")}
           >
             <OverviewModule
-              title={engineering ? "Chats" : "Recent work"}
+              title={engineering ? t("Chats") : t("Recent work")}
               wide={!engineering}
               folded={folded.includes("Recent work")}
               onFold={() => toggle("Recent work")}
@@ -947,7 +962,7 @@ export function ProjectOverview(props: {
                     onClick={props.onShowThreads}
                     className="text-xs text-muted-foreground underline-offset-2 outline-none hover:text-foreground hover:underline focus-visible:underline"
                   >
-                    {engineering ? "Every chat" : "Every thread"}
+                    {engineering ? t("Every chat") : t("Every thread")}
                   </button>
                 )
               }

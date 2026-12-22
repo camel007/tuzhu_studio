@@ -1,3 +1,4 @@
+import { useStudioText } from "../i18n/useStudioText";
 import { MY_SKILLS_PLUGIN_ID, type EnvironmentId } from "@t3tools/contracts";
 import { type ReactNode, useId, useState } from "react";
 
@@ -20,6 +21,7 @@ import { Input } from "../../ui/input";
 import { Label } from "../../ui/label";
 import { Textarea } from "../../ui/textarea";
 import type { LibrarySkill } from "./libraryCatalog";
+import { TEXT_TO_CAD } from "./skillAvailability";
 import { PluginsLink } from "./NeedsSkill";
 
 /** What the skill editor changes; the file's front matter is never shown. */
@@ -55,6 +57,7 @@ export function SkillDetail(props: {
   const { entry, environmentId } = props;
   const id = useId();
   const own = entry.pluginId === MY_SKILLS_PLUGIN_ID;
+  const t = useStudioText();
   const [file, setFile] = useState<string | null>(null);
   const [editing, setEditing] = useState(props.startEditing);
   const [draft, setDraft] = useState<SkillEdit | null>(null);
@@ -109,25 +112,27 @@ export function SkillDetail(props: {
   return (
     <DialogPopup className="max-w-4xl">
       <DialogHeader>
-        <DialogTitle>{props.name}</DialogTitle>
+        <DialogTitle>{entry.pluginId === TEXT_TO_CAD ? t(props.name) : props.name}</DialogTitle>
         {editing ? null : <DialogDescription>{entry.description}</DialogDescription>}
       </DialogHeader>
       <DialogPanel>
         {props.facts}
         {entry.on ? null : (
           <p className="text-sm text-foreground">
-            The {entry.pluginName} plugin is turned off. <PluginsLink />
+            {t("The {name} plugin is turned off.", { name: entry.pluginName })} <PluginsLink />
           </p>
         )}
         {own ? null : (
           <p className="text-sm text-muted-foreground">
-            This skill comes with {entry.pluginName} and updates with it. A copy is yours to change;
-            jobs in the Toolbox keep using this one.
+            {t(
+              "This skill comes with {name} and updates with it. A copy is yours to change; jobs in the Toolbox keep using this one.",
+              { name: entry.pluginName },
+            )}
           </p>
         )}
         <div className={cn("grid min-w-0 gap-4", files.length > 0 && "sm:grid-cols-[11rem_1fr]")}>
           {files.length === 0 ? null : (
-            <nav aria-label="Files in this skill" className="flex min-w-0 flex-col gap-0.5">
+            <nav aria-label={t("Files in this skill")} className="flex min-w-0 flex-col gap-0.5">
               {[null, ...files].map((path) => (
                 <button
                   key={path ?? "instructions"}
@@ -137,7 +142,7 @@ export function SkillDetail(props: {
                   onClick={() => setFile(path)}
                   className="truncate rounded-md px-2 py-1 text-left text-sm text-foreground outline-none hover:bg-accent/50 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset disabled:opacity-64 aria-[current]:bg-accent"
                 >
-                  {path ?? "Instructions"}
+                  {path ?? t("Instructions")}
                 </button>
               ))}
             </nav>
@@ -145,7 +150,7 @@ export function SkillDetail(props: {
           {editing ? (
             <div className="flex min-w-0 flex-col gap-4">
               <div className="flex flex-col gap-2">
-                <Label htmlFor={`${id}-name`}>Name</Label>
+                <Label htmlFor={`${id}-name`}>{t("Name")}</Label>
                 <Input
                   id={`${id}-name`}
                   value={fields.title}
@@ -153,7 +158,7 @@ export function SkillDetail(props: {
                 />
               </div>
               <div className="flex flex-col gap-2">
-                <Label htmlFor={`${id}-for`}>What it is for</Label>
+                <Label htmlFor={`${id}-for`}>{t("What it is for")}</Label>
                 <Textarea
                   id={`${id}-for`}
                   value={fields.description}
@@ -162,7 +167,7 @@ export function SkillDetail(props: {
                 />
               </div>
               <div className="flex flex-col gap-2">
-                <Label htmlFor={`${id}-steps`}>Instructions</Label>
+                <Label htmlFor={`${id}-steps`}>{t("Instructions")}</Label>
                 <Textarea
                   id={`${id}-steps`}
                   value={fields.instructions}
@@ -198,7 +203,7 @@ export function SkillDetail(props: {
                 setDraft(null);
               }}
             >
-              Cancel
+              {t("Cancel")}
             </Button>
             <Button
               size="sm"
@@ -209,13 +214,13 @@ export function SkillDetail(props: {
               }
               onClick={() => void save()}
             >
-              Save
+              {t("Save")}
             </Button>
           </>
         ) : own ? (
           <>
             <Button size="sm" variant="ghost" className="sm:me-auto" onClick={() => void remove()}>
-              Remove
+              {t("Remove")}
             </Button>
             <Button
               size="sm"
@@ -224,12 +229,12 @@ export function SkillDetail(props: {
                 setEditing(true);
               }}
             >
-              Edit
+              {t("Edit")}
             </Button>
           </>
         ) : (
           <Button size="sm" onClick={() => void copy()}>
-            Edit a copy
+            {t("Edit a copy")}
           </Button>
         )}
       </DialogFooter>

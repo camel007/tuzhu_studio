@@ -2,6 +2,7 @@ import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/model
 import type { EnvironmentId } from "@t3tools/contracts";
 import type { ReactNode } from "react";
 
+import { useStudioText } from "./i18n/useStudioText";
 import type { ListedProject } from "./projectList";
 import { whenTouched } from "./ProjectChoices";
 import { useProjectMenu } from "./ProjectMenu";
@@ -19,7 +20,8 @@ export function useProjectTiles(
   environmentId: EnvironmentId,
   cards: ReadonlyArray<ListedProject>,
 ): { readonly tile: (card: ListedProject) => ReactNode; readonly dialogs: ReactNode } {
-  const openProject = useOpenProject();
+  const t = useStudioText();
+  const openProject = useOpenProject(environmentId);
   const waiting = new Map<string, EnvironmentThreadShell[]>();
   for (const { card, thread } of needsYou(cards)) {
     waiting.set(card.id, [...(waiting.get(card.id) ?? []), thread]);
@@ -38,7 +40,7 @@ export function useProjectTiles(
       project={card.project}
       threads={card.threads}
       waiting={waiting.get(card.id) ?? []}
-      when={whenTouched(card)}
+      when={whenTouched(card, t)}
       onOpen={() => void openProject(card.folder, card.threads, undefined, card.project)}
       onMenu={(position) => menu.show(card, position)}
     />

@@ -1,3 +1,4 @@
+import { useStudioText } from "./i18n/useStudioText";
 import type { ScopedThreadRef } from "@t3tools/contracts";
 import { SearchIcon } from "lucide-react";
 import { useState } from "react";
@@ -50,6 +51,7 @@ export function StudioToolbox(props: {
   /** The thread's workspace changes, which can make the project's first part. */
   readonly mutationId: string | null;
 }) {
+  const t = useStudioText();
   const { threadRef, composerRef } = props;
   const { part, process } = usePartForJobs(threadRef, props.folder, props.mutationId);
   const jobs = useToolboxJobs(threadRef.environmentId, process);
@@ -86,7 +88,23 @@ export function StudioToolbox(props: {
   const shown = groups.find((group) => group.tab === tab);
   const kind = part?.kind ?? null;
   const leftOut = shown === undefined || kind === null ? null : toolboxLeftOut(shown, kind);
-  const found = searchJobs(groups, query);
+  const found = /\p{Script=Han}/u.test(query)
+    ? groups.flatMap((group) =>
+        group.sections.flatMap((section) =>
+          section.actions.filter((action) => {
+            const words = [action.label, action.gets, group.tab, section.title]
+              .flatMap((word) => [word, t(word)])
+              .join(" ")
+              .toLowerCase();
+            return query
+              .trim()
+              .toLowerCase()
+              .split(/\s+/)
+              .every((word) => words.includes(word));
+          }),
+        ),
+      )
+    : searchJobs(groups, query);
   const searching = query.trim() !== "";
   const worksOn = (action: HardwareAction) => toolboxWorksOn(action, kind, startFor(action));
 
@@ -115,7 +133,7 @@ export function StudioToolbox(props: {
           title bar's Toolbox button shuts it, so it has no button of its own. */}
         <div className="shrink-0 border-b border-border">
           <div className="flex h-11 items-center gap-3 ps-3 pe-2">
-            <h2 className="text-sm font-medium text-foreground">Toolbox</h2>
+            <h2 className="text-sm font-medium text-foreground">{t("Toolbox")}</h2>
             <InputGroup className="ms-auto max-w-60">
               <InputGroupAddon>
                 <SearchIcon
@@ -126,8 +144,8 @@ export function StudioToolbox(props: {
               <InputGroupInput
                 type="search"
                 size="sm"
-                placeholder="Search tools"
-                aria-label="Search tools"
+                placeholder={t("Search tools")}
+                aria-label={t("Search tools")}
                 value={query}
                 onChange={(event) => setQuery(event.target.value)}
                 onKeyDown={(event) => {
@@ -141,7 +159,7 @@ export function StudioToolbox(props: {
           </div>
           <div className="px-2">
             <ToggleGroup
-              aria-label="Toolbox group"
+              aria-label={t("Toolbox group")}
               value={searching ? [] : [tab]}
               variant="underline"
               size="tab"
@@ -161,7 +179,7 @@ export function StudioToolbox(props: {
                 return (
                   <ToggleGroupItem key={group.tab} value={group.tab}>
                     <Icon aria-hidden="true" className={TOOLBOX_TINTS[group.tab]} />
-                    {group.tab}
+                    {t(group.tab)}
                   </ToggleGroupItem>
                 );
               })}
@@ -171,34 +189,39 @@ export function StudioToolbox(props: {
         <div className="min-h-0 flex-1 overflow-y-auto">
           <div className="flex flex-col gap-3 p-2">
             {jobs.status === "loading" ? (
-              <p className="text-xs text-muted-foreground">Loading jobs…</p>
+              <p className="text-xs text-muted-foreground">{t("Loading jobs…")}</p>
             ) : jobs.status === "failed" ? (
               <div className="flex flex-col items-start gap-2">
-                <p className="text-xs text-muted-foreground">Couldn't load the jobs.</p>
+                <p className="text-xs text-muted-foreground">{t("Couldn't load the jobs.")}</p>
                 <Button variant="outline" size="sm" onClick={jobs.retry}>
-                  Try again
+                  {t("Try again")}
                 </Button>
               </div>
             ) : (
               <>
                 {part === null ? (
                   <p className="text-xs text-muted-foreground">
-                    The Toolbox works on a part you already have. Press a tile to start what it
-                    works on, or import a part.
+                    {t(
+                      "The Toolbox works on a part you already have. Press a tile to start what it works on, or import a part.",
+                    )}
                   </p>
                 ) : composerRef === null ? (
                   <p className="text-xs text-muted-foreground">
-                    Jobs start in a chat. Open one to use them.
+                    {t("Jobs start in a chat. Open one to use them.")}
                   </p>
                 ) : null}
                 {searching ? (
                   found.length === 0 ? (
-                    <p className="px-1 text-xs text-muted-foreground">No tools match that.</p>
+                    <p className="px-1 text-xs text-muted-foreground">
+                      {t("No tools match that.")}
+                    </p>
                   ) : (
                     <div className={SECTION_GRID}>
                       <SectionJobs
                         section={{
-                          title: `${found.length} ${found.length === 1 ? "tool" : "tools"}`,
+                          title: t(found.length === 1 ? "{count} tool" : "{count} tools", {
+                            count: String(found.length),
+                          }),
                           actions: found,
                         }}
                         {...tiles}
@@ -234,10 +257,11 @@ function GroupJobs(
     readonly onBrowse: () => void;
   },
 ) {
+  const t = useStudioText();
   const empty = props.group.sections.length === 0;
   return (
-    <section aria-label={props.group.tab} className="flex flex-col gap-3">
-      <p className="px-1 text-xs text-muted-foreground">{TOOLBOX_PURPOSES[props.group.tab]}</p>
+    <section aria-label={t(props.group.tab)} className="flex flex-col gap-3">
+      <p className="px-1 text-xs text-muted-foreground">{t(TOOLBOX_PURPOSES[props.group.tab])}</p>
       {empty ? null : (
         <div className={SECTION_GRID}>
           {props.group.sections.map((section) => (
@@ -246,13 +270,13 @@ function GroupJobs(
         </div>
       )}
       {props.leftOut === null ? null : (
-        <p className="text-xs text-muted-foreground">{props.leftOut}</p>
+        <p className="text-xs text-muted-foreground">{t(props.leftOut)}</p>
       )}
       {empty ? null : (
         // Its padding pulled back so its words start under the sections' titles.
         <div className="-ms-1.5">
           <Button variant="ghost-muted" size="sm" onClick={props.onBrowse}>
-            See what each makes
+            {t("See what each makes")}
           </Button>
         </div>
       )}

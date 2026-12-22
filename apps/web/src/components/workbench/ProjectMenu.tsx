@@ -1,3 +1,4 @@
+import { useStudioText } from "./i18n/useStudioText";
 import { useAtomValue } from "@effect/atom-react";
 import type { EnvironmentId } from "@t3tools/contracts";
 import { EMPTY_STUDIO_BRIEF } from "@t3tools/shared/studioProjects";
@@ -33,6 +34,7 @@ function RenameDialog(props: {
   readonly onClose: () => void;
   readonly onRename: (card: ListedProject, name: string) => void;
 }) {
+  const t = useStudioText();
   const { card } = props;
   const keep = (form: HTMLFormElement) => {
     const typed = new FormData(form).get("name");
@@ -48,20 +50,22 @@ function RenameDialog(props: {
           }}
         >
           <DialogHeader>
-            <DialogTitle>Rename</DialogTitle>
+            <DialogTitle>{t("Rename")}</DialogTitle>
           </DialogHeader>
           <DialogPanel>
             <Input
               name="name"
-              aria-label="Project name"
+              aria-label={t("Project name")}
               defaultValue={card?.project.name ?? ""}
               autoFocus
               onFocus={(event) => event.currentTarget.select()}
             />
           </DialogPanel>
           <DialogFooter>
-            <DialogClose render={<Button variant="outline" type="button" />}>Cancel</DialogClose>
-            <Button type="submit">Rename</Button>
+            <DialogClose render={<Button variant="outline" type="button" />}>
+              {t("Cancel")}
+            </DialogClose>
+            <Button type="submit">{t("Rename")}</Button>
           </DialogFooter>
         </form>
       </DialogPopup>
@@ -114,6 +118,7 @@ export function useProjectMenu(props: {
   ) => void;
   readonly dialogs: ReactNode;
 } {
+  const t = useStudioText();
   const { environmentId, cards, onOpen } = props;
   const save = useSaveStudioProject(environmentId);
   const { trashProject } = useTrash(environmentId);
@@ -133,22 +138,27 @@ export function useProjectMenu(props: {
     void api.contextMenu
       .show<Choice>(
         [
-          { id: "open", label: "Open" },
-          { id: "rename", label: "Rename…", separatorBefore: true },
-          ...(duplicate === null ? [] : [{ id: "duplicate" as const, label: "Duplicate" }]),
-          { id: "backup", label: "Back up…" },
+          { id: "open", label: t("Open") },
+          { id: "rename", label: t("Rename…"), separatorBefore: true },
+          ...(duplicate === null ? [] : [{ id: "duplicate" as const, label: t("Duplicate") }]),
+          { id: "backup", label: t("Back up…") },
           ...(canShowFolder && folder !== undefined
-            ? [{ id: "folder" as const, label: folderLabel(serverConfig?.environment.platform.os) }]
+            ? [
+                {
+                  id: "folder" as const,
+                  label: t(folderLabel(serverConfig?.environment.platform.os)),
+                },
+              ]
             : []),
           ...(props.ownStar === true
             ? []
             : [
                 {
                   id: "star" as const,
-                  label: starred.includes(card.id) ? "Unstar" : "Star",
+                  label: starred.includes(card.id) ? t("Unstar") : t("Star"),
                 },
               ]),
-          { id: "trash", label: "Move to Trash", separatorBefore: true },
+          { id: "trash", label: t("Move to Trash"), separatorBefore: true },
         ],
         position,
       )
@@ -178,9 +188,14 @@ export function useProjectMenu(props: {
       .show<"folder" | "trash">(
         [
           ...(canShowFolder
-            ? [{ id: "folder" as const, label: folderLabel(serverConfig?.environment.platform.os) }]
+            ? [
+                {
+                  id: "folder" as const,
+                  label: t(folderLabel(serverConfig?.environment.platform.os)),
+                },
+              ]
             : []),
-          { id: "trash" as const, label: "Move to Trash", separatorBefore: canShowFolder },
+          { id: "trash" as const, label: t("Move to Trash"), separatorBefore: canShowFolder },
         ],
         position,
       )

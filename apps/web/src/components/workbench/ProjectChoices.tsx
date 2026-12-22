@@ -1,3 +1,4 @@
+import { useStudioText, type StudioText } from "./i18n/useStudioText";
 import type { EnvironmentId, StudioProject } from "@t3tools/contracts";
 import type { RefObject } from "react";
 
@@ -28,22 +29,27 @@ const projectRowClass =
 const groupClass = "px-2 pt-2 pb-1 text-xs font-medium text-muted-foreground";
 
 /** When a project was last opened on this device, or worked on if that came later. */
-export function whenTouched(card: ListedProject): string {
+export function whenTouched(card: ListedProject, t?: StudioText): string {
   const opened = card.opened !== null && card.opened >= card.latest;
-  return `${opened ? "Opened" : "Worked on"} ${formatRelativeTimeLabel(lastTouched(card))}`;
+  const time = formatRelativeTimeLabel(lastTouched(card));
+  if (t) return t(opened ? "Opened {time}" : "Worked on {time}", { time });
+  return `${opened ? "Opened" : "Worked on"} ${time}`;
 }
 
 /**
  * How a project stands under its name in a list: "Needs you" while one of its chats waits on the
  * person (a question, an approval), as Home's tiles and the sidebar's chats say it; else when.
  */
-export function projectStanding(card: ListedProject): {
+export function projectStanding(
+  card: ListedProject,
+  t?: StudioText,
+): {
   readonly text: string;
   readonly waiting: boolean;
 } {
   return waitingChat(card.threads) !== null
-    ? { text: "Needs you", waiting: true }
-    : { text: whenTouched(card), waiting: false };
+    ? { text: t?.("Needs you") ?? "Needs you", waiting: true }
+    : { text: whenTouched(card, t), waiting: false };
 }
 
 /** Projects with a chat waiting on the person first, each list otherwise in its own order. */
@@ -97,6 +103,7 @@ export function ProjectChoices(props: {
   /** What an empty list says with nothing typed. */
   readonly none: string;
 }) {
+  const t = useStudioText();
   const { environmentId, leaveOut, onChoose, query, onQueryChange, inputRef, none } = props;
   const starredIds = useStarredStore((store) => store.starred);
   const shown = findProjects(props.cards, query).filter(
@@ -107,7 +114,7 @@ export function ProjectChoices(props: {
   const rest = waitingFirst(split.rest);
 
   const row = (card: ListedProject) => {
-    const standing = projectStanding(card);
+    const standing = projectStanding(card, t);
     return (
       <div key={card.id} className={projectRowClass}>
         <button
@@ -151,25 +158,25 @@ export function ProjectChoices(props: {
           event.preventDefault();
           onChoose(first);
         }}
-        placeholder="Find a project"
-        aria-label="Find a project"
+        placeholder={t("Find a project")}
+        aria-label={t("Find a project")}
       />
       <div className="mt-1 flex max-h-80 flex-col overflow-y-auto">
         {shown.length === 0 ? (
           <p className="px-2 py-3 text-sm text-muted-foreground">
-            {query.trim() === "" ? none : "No project matches that."}
+            {query.trim() === "" ? none : t("No project matches that.")}
           </p>
         ) : (
           <>
             {starred.length === 0 ? null : (
               <>
-                <p className={groupClass}>Starred</p>
+                <p className={groupClass}>{t("Starred")}</p>
                 {starred.map(row)}
               </>
             )}
             {rest.length === 0 ? null : (
               <>
-                {starred.length === 0 ? null : <p className={groupClass}>Recent</p>}
+                {starred.length === 0 ? null : <p className={groupClass}>{t("Recent")}</p>}
                 {rest.map(row)}
               </>
             )}

@@ -1,3 +1,4 @@
+import { useStudioText } from "./i18n/useStudioText";
 import { StarIcon } from "lucide-react";
 
 import { cn } from "~/lib/utils";
@@ -12,13 +13,14 @@ export function StarButton(props: {
   /** In a row that has its own hover: the star alone darkens, with no square behind it. */
   readonly quiet?: boolean;
 }) {
+  const t = useStudioText();
   const starred = useStarredStore((store) => store.starred.includes(props.id));
   const toggle = useStarredStore((store) => store.toggle);
   return (
     <button
       type="button"
       aria-pressed={starred}
-      aria-label={starred ? `Unstar ${props.name}` : `Star ${props.name}`}
+      aria-label={t(starred ? "Unstar {name}" : "Star {name}", { name: props.name })}
       data-starred={starred ? "" : undefined}
       onClick={(event) => {
         event.stopPropagation();

@@ -2,6 +2,7 @@
 # add a line only on purpose, and take one off when its change moves into Studio's own files.
 # T3 base: 8cf97b5f06f30a872ce30ab8a888f2ff012365a2
 .coderabbit.config.ts
+.gitattributes
 .github/actions/ci-changes/action.yml
 .github/actions/setup-apt-mirrors/action.yml
 .github/actions/setup-ci-deps/action.yml
@@ -53,6 +54,7 @@
 .github/workflows/thread-transfer-report.yml
 .github/workflows/web-preview.yml
 .github/workflows/windows-tests.yml
+.gitignore
 .macroscope/approvability.md
 .macroscope/check-run-agents/effect-service-conventions.md
 .macroscope/check-run-agents/ui-consistency.md
@@ -346,6 +348,7 @@ apps/web/src/hooks/useHtmlRenderTheme.ts
 apps/web/src/hooks/useRightPanelSurfaceClose.browser.test.tsx
 apps/web/src/hooks/useRightPanelSurfaceClose.ts
 apps/web/src/hooks/useSidebarProjectGroups.ts
+apps/web/src/i18n/initializeI18n.ts
 apps/web/src/i18n/translations/de.json
 apps/web/src/i18n/translations/en.json
 apps/web/src/i18n/translations/es.json
@@ -479,6 +482,7 @@ pnpm-workspace.yaml
 README.md
 scripts/build-desktop-artifact.test.ts
 scripts/build-desktop-artifact.ts
+scripts/check-changed.ts
 scripts/notify-discord-release.test.ts
 scripts/notify-discord-release.ts
 scripts/release-smoke.ts

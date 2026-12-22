@@ -2,6 +2,7 @@ import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/model
 import type { EnvironmentId, StudioProject } from "@t3tools/contracts";
 import { EllipsisIcon } from "lucide-react";
 
+import { useStudioText } from "./i18n/useStudioText";
 import { useNowMinute } from "~/hooks/useNowMinute";
 import { cn } from "~/lib/utils";
 import { formatRelativeTimeLabel } from "~/timestampFormat";
@@ -34,6 +35,7 @@ export function ProjectTile(props: {
   /** Opens the project's menu at a place on screen (`useProjectMenu`). */
   readonly onMenu?: (position: { readonly x: number; readonly y: number }) => void;
 }) {
+  const t = useStudioText();
   const { environmentId, project } = props;
   const waiting = props.waiting ?? [];
   const picture = useProjectCover(environmentId, project);
@@ -56,7 +58,7 @@ export function ProjectTile(props: {
       ? (props.when ?? activity.line)
       : waiting.length === 1
         ? chatLabel(first.title)
-        : `${waiting.length} chats are waiting on you`;
+        : t("{count} chats are waiting on you", { count: waiting.length });
   const kind = project.template === "board" ? "Electronics" : "CAD";
   const KindIcon = KIND_ICONS[kind];
   const name = workspaceTitle(project.name, null);
@@ -89,7 +91,7 @@ export function ProjectTile(props: {
           )}
           {first !== undefined ? (
             <span className="absolute top-2 left-2">
-              <Badge>Needs you</Badge>
+              <Badge>{t("Needs you")}</Badge>
             </span>
           ) : null}
         </span>
@@ -123,7 +125,7 @@ export function ProjectTile(props: {
       {props.onMenu === undefined ? null : (
         <button
           type="button"
-          aria-label={`More for ${name}`}
+          aria-label={t("More for {name}", { name })}
           onClick={(event) => {
             const box = event.currentTarget.getBoundingClientRect();
             props.onMenu?.({ x: box.left, y: box.bottom });

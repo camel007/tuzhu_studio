@@ -1,31 +1,7 @@
-# brand
+# 图铸 Studio 标识
 
-Studio's identity, read through `T3CODE_BRAND_DIR` (`scripts/studio.ts` sets it; `apps/web/vite/brand.ts`
-applies it):
+`mark.svg` 是图铸图标的矢量源文件。顶面有方孔，左侧是 T，右侧是 Z。保留三个面的 ID 以便生成启动动画。日常使用直接引用构建注入的 `APP_MARK_URL`。
 
-- `brand.json`: the app's name and the loading splash's colors; `layout: "workbench"`, which makes the
-  viewer the main surface with the chat docked beside it; and `starters`, a new thread's hardware jobs,
-  each with the plugin skill it needs (`skill`), so it is offered only while an enabled plugin has it;
-  and `focus: "hardware"` (STUDIO.md, "Hardware first").
-- `theme.css`: text-to-cad's look on T3 Code's color roles: the CAD viewer's neutral surfaces, charcoal in
-  dark, blue only for brand emphasis and primary actions. It is scoped to T3's default look, so a theme the
-  user picks keeps its own colors.
-- `splash.svg`: the loading splash, text-to-cad's animated build of its mark.
-- `mark.svg`: the mark beside the app's name, in place of the T3 wordmark.
-- `favicon*`, `apple-touch-icon.png`, `app-icon.png`: browser icons and the desktop dock icon.
+在仓库根目录运行 `node tuzhu/brand.mjs` 可从源文件重建 `splash.svg`、浏览器图标、桌面 PNG 和 Windows 多尺寸 ICO。脚本使用 text-to-cad 的 npm 依赖 sharp。修改后重建 Studio。启动图标在系统启用减少动态效果时保持静止。
 
-Everything comes from text-to-cad's own brand kit, so nothing here is designed in this fork: the files are
-its `apps/docs/public/brand/logo-c.svg` (`mark.svg`), `logo-c-animated.svg` (`splash.svg`), `logo-c.png`
-(`app-icon.png`) and `apps/docs/public/favicon.ico`; the colors are its docs site's palette
-(`apps/docs/src/app/globals.css`), which matches the viewer. To refresh from a text-to-cad checkout at `$T`:
-
-```sh
-cp $T/apps/docs/public/brand/logo-c.svg brand/mark.svg
-cp $T/apps/docs/public/brand/logo-c-animated.svg brand/splash.svg
-cp $T/apps/docs/public/brand/logo-c.png brand/app-icon.png
-cp $T/apps/docs/public/favicon.ico brand/favicon.ico
-for s in 16 32; do sips -z $s $s brand/app-icon.png --out brand/favicon-${s}x${s}.png; done
-sips -z 180 180 brand/app-icon.png --out brand/apple-touch-icon.png
-```
-
-Then compare `theme.css` with the docs palette by hand.
+`brand.json` 保存原有应用标识、加载配色、工作台布局及依赖插件的示例任务。`theme.css` 提供默认主题和 CAD 视图的配色。Studio 通过 `T3CODE_BRAND_DIR` 定位这个目录。

@@ -1,3 +1,4 @@
+import { useStudioText } from "../workbench/i18n/useStudioText";
 import { managedRuntimeModeDenial } from "@t3tools/client-runtime/contract-labels";
 import { DEFAULT_SERVER_SETTINGS, type WorktreeSubmodules } from "@t3tools/contracts";
 import { createModelSelection, pickModelSelection } from "@t3tools/shared/model";
@@ -43,6 +44,7 @@ function isWorktreeSubmodules(value: string | null): value is WorktreeSubmodules
 }
 
 export function ProjectDefaultsSettings({ category }: { category: ProjectSettingsCategory }) {
+  const t = useStudioText();
   const searchableSetting = useSearchableSetting();
   const gt = useGT();
   const m = useMessages();
@@ -231,7 +233,7 @@ export function ProjectDefaultsSettings({ category }: { category: ProjectSetting
         category === "source-control"
           ? gt("Repositories")
           : engineering
-            ? gt("New chats")
+            ? t("New chats")
             : gt("New threads")
       }
     >
@@ -286,7 +288,7 @@ export function ProjectDefaultsSettings({ category }: { category: ProjectSetting
                   <SelectValue>
                     {mixedPermissions
                       ? gt("Mixed", { $context: "values differ across targets" })
-                      : m(runtimeModeCopy[settings.defaultRuntimeMode].label)}
+                      : t(m(runtimeModeCopy[settings.defaultRuntimeMode].label))}
                   </SelectValue>
                 </SelectTrigger>
                 <SelectPopup align="end" alignItemWithTrigger={false}>
@@ -309,10 +311,10 @@ export function ProjectDefaultsSettings({ category }: { category: ProjectSetting
                         <div className="grid gap-0.5">
                           <span className="inline-flex items-center gap-2 font-medium">
                             <Icon className="size-3.5 shrink-0 text-muted-foreground" />
-                            {m(runtimeModeCopy[mode].label)}
+                            {t(m(runtimeModeCopy[mode].label))}
                           </span>
                           <span className="text-xs leading-4 text-muted-foreground">
-                            {managedReason ?? m(runtimeModeCopy[mode].description)}
+                            {managedReason ?? t(m(runtimeModeCopy[mode].description))}
                           </span>
                         </div>
                       </SelectItem>

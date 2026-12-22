@@ -23,6 +23,7 @@ import {
 } from "@t3tools/client-runtime/state/runtime";
 import { readMcpAppCsp } from "@t3tools/shared/mcpApp";
 import * as Schema from "effect/Schema";
+import { useLocale } from "gt-react";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 
 import { APP_BASE_NAME, APP_VERSION } from "~/branding";
@@ -282,7 +283,9 @@ export function PluginViewFrame(props: {
   );
   // How the mouse moves the view, from this device's Settings, Engineering.
   const viewerControls = useViewerControls();
+  const locale = useLocale();
   const live = {
+    locale,
     theme,
     size,
     props,
@@ -329,7 +332,7 @@ export function PluginViewFrame(props: {
         availableDisplayModes: ["inline"],
         containerDimensions: { width: current.size.width, height: current.size.height },
         platform: isElectron ? "desktop" : "web",
-        locale: navigator.language,
+        locale: current.locale === "zh" ? "zh-CN" : current.locale,
         timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
         userAgent: `t3-code/${APP_VERSION}`,
         deviceCapabilities: {
@@ -552,7 +555,7 @@ export function PluginViewFrame(props: {
   useEffect(() => {
     hostRef.current?.updateHostContext();
     // oxlint-disable-next-line react/exhaustive-effect-dependencies -- Context changes trigger a resend.
-  }, [theme, size, editLayout, focus, select, working, viewerControls]);
+  }, [theme, size, locale, editLayout, focus, select, working, viewerControls]);
 
   const reload = () => {
     setClosed(false);

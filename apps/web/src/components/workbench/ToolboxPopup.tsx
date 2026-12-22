@@ -1,3 +1,4 @@
+import { useStudioText } from "./i18n/useStudioText";
 import type { ReactNode } from "react";
 
 import { Popover, PopoverPopup } from "../ui/popover";
@@ -17,6 +18,7 @@ export function ToolboxPopup(props: {
   readonly onOpenChange: (open: boolean) => void;
   readonly children: ReactNode;
 }) {
+  const t = useStudioText();
   return (
     <Popover
       open={props.open}
@@ -40,7 +42,7 @@ export function ToolboxPopup(props: {
         align="end"
         padding="none"
         width="lg"
-        aria-label="Toolbox"
+        aria-label={t("Toolbox")}
         data-studio-toolbox
       >
         {props.children}

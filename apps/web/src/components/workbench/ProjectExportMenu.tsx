@@ -1,3 +1,4 @@
+import { useStudioText } from "./i18n/useStudioText";
 import { ChevronDownIcon, DownloadIcon } from "lucide-react";
 import { useState } from "react";
 
@@ -28,6 +29,7 @@ export function ProjectExportMenu(props: {
   readonly busy: boolean;
   readonly onExport: (include: ReadonlySet<ExportContent>, label?: string) => void;
 }) {
+  const t = useStudioText();
   const [chosen, setChosen] = useState<ReadonlySet<ExportContent>>(EVERYTHING);
   const toggle = (id: ExportContent, on: boolean) => {
     const next = new Set(chosen);
@@ -54,12 +56,12 @@ export function ProjectExportMenu(props: {
         }
       >
         <DownloadIcon />
-        {props.busy ? "Exporting…" : "Export"}
+        {props.busy ? t("Exporting…") : t("Export")}
         <ChevronDownIcon />
       </MenuTrigger>
       <MenuPopup align="end" side="bottom" sideOffset={6}>
         <MenuGroup>
-          <MenuGroupLabel>Everything, as one zip</MenuGroupLabel>
+          <MenuGroupLabel>{t("Everything, as one zip")}</MenuGroupLabel>
           {EXPORT_CONTENTS.map((item) => (
             <MenuCheckboxItem
               key={item.id}
@@ -67,7 +69,7 @@ export function ProjectExportMenu(props: {
               onCheckedChange={(on) => toggle(item.id, on)}
             >
               <span className="-me-2 flex items-center">
-                {item.label}
+                {t(item.label)}
                 <MenuItemDetail>
                   {item.id === "receipt" ? "1" : props.counts[item.id]}
                 </MenuItemDetail>
@@ -76,20 +78,22 @@ export function ProjectExportMenu(props: {
           ))}
           <MenuItem disabled={files === 0} onClick={() => props.onExport(chosen)}>
             <DownloadIcon />
-            Export zip
-            <MenuItemDetail>{files === 1 ? "1 file" : `${files} files`}</MenuItemDetail>
+            {t("Export zip")}
+            <MenuItemDetail>
+              {files === 1 ? t("1 file") : t("{count} files", { count: files })}
+            </MenuItemDetail>
           </MenuItem>
         </MenuGroup>
         <MenuSeparator />
         <MenuGroup>
-          <MenuGroupLabel>One kind, as its own zip</MenuGroupLabel>
+          <MenuGroupLabel>{t("One kind, as its own zip")}</MenuGroupLabel>
           {singles.map((item) => (
             <MenuItem
               key={item.id}
               disabled={props.counts[item.id] === 0}
               onClick={() => props.onExport(new Set([item.id]), item.label)}
             >
-              {item.label}
+              {t(item.label)}
               <MenuItemDetail>{props.counts[item.id]}</MenuItemDetail>
             </MenuItem>
           ))}

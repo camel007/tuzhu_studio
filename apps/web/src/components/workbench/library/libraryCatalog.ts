@@ -1,6 +1,6 @@
 /**
- * Every document kind Studio makes and every installed plugin's skill, each with its example
- * (`studio-sample/servo-bracket` unless `libraryExamples.json` names another). A document gathers
+ * Every document kind Studio makes and every installed plugin's skill, with example files
+ * listed in `libraryExamples.json` where available. A document gathers
  * New's templates and the part menus' jobs that make it under one name.
  */
 
@@ -38,7 +38,7 @@ export interface LibraryDocument {
   readonly templates: ReadonlyArray<string>;
   /** The part menus' jobs that make it, by id. */
   readonly actions: ReadonlyArray<string>;
-  /** Its example's file in its example (`exampleIn`); null where no example could make one. */
+  /** The file within `exampleIn`, or null when the example has no such file. */
   readonly example: string | null;
   /** The example its example's file is in (`studio-sample/<id>`); null with no example. */
   readonly exampleIn: string | null;
@@ -67,10 +67,7 @@ export interface LibrarySkill {
 
 export type LibraryEntry = LibraryDocument | LibrarySkill;
 
-/**
- * Each entry's example: its file in an example Studio ships (`sample`, the servo bracket where it
- * names none).
- */
+/** Example files belong to the default project unless an entry names another one. */
 const EXAMPLES: Readonly<
   Record<string, { readonly sample?: string; readonly example: string } | null>
 > = libraryExamples;
@@ -409,19 +406,19 @@ export const LIBRARY_DOCUMENTS: ReadonlyArray<LibraryDocument> = [
   }),
 ];
 
-/** What to ask each of text-to-cad's skills, about the sample project. */
+/** What to ask each of text-to-cad's skills. */
 const TRY_ASKING: Readonly<Record<string, string>> = {
-  cad: "Make a bracket for an MG996R servo from 2 mm aluminium.",
+  cad: "Make a desk stand for a phone up to 80 mm wide with a slot for the charging cable.",
   cam: "Toolpaths for a 3-axis mill with a 6 mm end mill.",
-  "engineering-drawing": "Make a drawing of the bracket for the shop.",
-  fea: "Will it hold 20 N at the horn?",
-  implicits: "Make an implicit servo bracket with adjustable thickness and fillet radius.",
+  "engineering-drawing": "Make a dimensioned drawing of the phone stand.",
+  fea: "How far does the ledge bend under a 2 N phone load?",
+  implicits: "Make an implicit phone stand with adjustable thickness and fillet radius.",
   pcb: "Run the design rule check on my board and tell me what to fix.",
-  print3d: "Slice the cable clip in PETG and send it to my P1S.",
-  render: "Render the servo mount as a hero shot for the README.",
-  "robot-simulation": "Make the URDF for the servo mount.",
-  sendcutsend: "Is the bracket ready to order from SendCutSend in 2 mm 5052?",
-  "work-instructions": "Write the work instructions for building the servo mount.",
+  print3d: "Slice the phone stand in PLA for my P1S.",
+  render: "Render the assembled turbo fan from the front with its display and wheel visible.",
+  "robot-simulation": "Make a URDF for my robot arm.",
+  sendcutsend: "Check my sheet metal part for ordering from SendCutSend in 2 mm 5052.",
+  "work-instructions": "Write instructions for printing and inspecting the phone stand.",
 };
 
 /** A job's one name: the skill that runs it reads as its library entry does, whatever its own files say. */

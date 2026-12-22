@@ -1,0 +1,11 @@
+{
+  "sample": "turbo-fan-p1s",
+  "version": 1,
+  "name": "Turbo fan",
+  "purpose": "A handheld fan with a nine-blade rotor and a thumbwheel. Explore the 14 modules in the exploded view or adjust the blade radius and grip wall in the assembly.",
+  "process": "Concept model",
+  "material": "Aluminium housing",
+  "shows": ["Assembly", "Exploded view", "Render"],
+  "picture": "pictures/turbo-fan-p1s.png",
+  "open": "assemblies/turbo_fan.py"
+}

@@ -1,3 +1,4 @@
+import { useStudioText } from "./i18n/useStudioText";
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 
@@ -23,6 +24,7 @@ export function StudioTour(props: {
   /** The agent is working, or a question waits for the person. */
   readonly chatBusy: boolean;
 }) {
+  const t = useStudioText();
   const { chatBusy } = props;
   const open = useTourStore((store) => store.open);
   const step = useTourStore((store) => store.step);
@@ -37,8 +39,10 @@ export function StudioTour(props: {
     readonly top: number;
     readonly left: number;
   } | null>(null);
-  const steps = tourSteps(navigator.platform);
+  const steps = tourSteps(navigator.platform, t);
   const current = steps[step] ?? null;
+  const target = current?.target;
+  const sidebar = current?.sidebar;
 
   // The first workspace opened: the tour starts once it has settled and the chat is quiet.
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- a timer starts the tour once the workspace settles, held while the chat is busy
@@ -54,10 +58,10 @@ export function StudioTour(props: {
 
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- measures the step's target in the DOM and listens for resize and Escape while the tour is open
   useEffect(() => {
-    if (!open || current === null) return;
-    if (current.sidebar) showSidebar();
+    if (!open || target === undefined) return;
+    if (sidebar) showSidebar();
     const measure = () => {
-      const box = shownBox(document.querySelector(current.target)?.getBoundingClientRect(), {
+      const box = shownBox(document.querySelector(target)?.getBoundingClientRect(), {
         width: window.innerWidth,
         height: window.innerHeight,
       });
@@ -74,7 +78,7 @@ export function StudioTour(props: {
     };
     const frame = requestAnimationFrame(measure);
     // A sidebar opened for the step slides in: measured again once it is in place.
-    const settled = current.sidebar ? setTimeout(measure, 350) : undefined;
+    const settled = sidebar ? setTimeout(measure, 350) : undefined;
     const escape = (event: KeyboardEvent) => {
       if (event.key === "Escape") finish();
     };
@@ -86,7 +90,7 @@ export function StudioTour(props: {
       window.removeEventListener("resize", measure);
       window.removeEventListener("keydown", escape);
     };
-  }, [current, finish, open, step]);
+  }, [card, finish, open, sidebar, step, target]);
 
   if (!open || current === null) return null;
   const last = step === steps.length - 1;
@@ -113,23 +117,23 @@ export function StudioTour(props: {
       <div
         ref={card}
         role="dialog"
-        aria-label="Studio tour"
+        aria-label={t("Studio tour")}
         className="fixed z-50 flex w-80 flex-col gap-2 rounded-lg border border-border bg-popover p-3 text-popover-foreground shadow-lg"
         style={{ top: here?.top ?? -9999, left: here?.left ?? -9999 }}
       >
         <span className={MODULE_HEADING}>
-          {step + 1} of {steps.length}
+          {t("{current} of {total}", { current: step + 1, total: steps.length })}
         </span>
-        <h2 className="text-sm font-semibold text-foreground">{current.title}</h2>
-        <p className="text-sm text-muted-foreground">{current.body}</p>
+        <h2 className="text-sm font-semibold text-foreground">{t(current.title)}</h2>
+        <p className="text-sm text-muted-foreground">{t(current.body)}</p>
         <div className="mt-1 flex items-center justify-end gap-2">
           {last ? null : (
             <Button size="sm" variant="ghost" onClick={finish}>
-              Skip
+              {t("Skip")}
             </Button>
           )}
           <Button size="sm" onClick={last ? finish : next}>
-            {last ? "Done" : "Next"}
+            {t(last ? "Done" : "Next")}
           </Button>
         </div>
       </div>

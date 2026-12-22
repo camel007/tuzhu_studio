@@ -1,3 +1,4 @@
+import { useStudioText } from "./i18n/useStudioText";
 import { scopeProjectRef } from "@t3tools/client-runtime/environment";
 import { isDocumentId } from "@t3tools/client-runtime/state/pluginFollow";
 import type { EnvironmentId, ProjectId, ScopedThreadRef } from "@t3tools/contracts";
@@ -89,6 +90,7 @@ function FileTile(props: {
   readonly where: string | undefined;
   readonly onOpen: () => void;
 }) {
+  const t = useStudioText();
   const { file } = props;
   const Icon = KIND_ICONS[file.group];
   return (
@@ -107,7 +109,7 @@ function FileTile(props: {
       <span className="flex min-w-0 flex-col gap-1 p-3">
         <span className="truncate text-sm font-medium text-foreground">{file.title}</span>
         <span className="truncate text-xs text-muted-foreground">
-          {file.kind}
+          {t(file.kind)}
           {props.where === undefined ? "" : ` · ${props.where}`}
         </span>
       </span>
@@ -120,6 +122,7 @@ function FileRow(props: {
   readonly where: string | undefined;
   readonly onOpen: () => void;
 }) {
+  const t = useStudioText();
   const { file } = props;
   const Icon = KIND_ICONS[file.group];
   return (
@@ -132,7 +135,7 @@ function FileRow(props: {
         <Icon className="size-4 shrink-0" aria-hidden="true" />
         <span className="truncate text-sm font-medium text-foreground">{file.title}</span>
       </span>
-      <span className="truncate">{file.kind}</span>
+      <span className="truncate">{t(file.kind)}</span>
       <span className="truncate text-muted-foreground">{props.where}</span>
     </button>
   );
@@ -147,11 +150,12 @@ function Section(props: {
   readonly places: FilePlaces;
   readonly onOpen: (file: ProjectFile) => void;
 }) {
+  const t = useStudioText();
   const [folded, setFolded] = useState(false);
   const [all, setAll] = useState(false);
   const files = all ? props.files : props.files.slice(0, FIRST);
   return (
-    <section aria-label={props.group}>
+    <section aria-label={t(props.group)}>
       <h2 className="sticky top-0 z-10 bg-background">
         <button
           type="button"
@@ -166,7 +170,7 @@ function Section(props: {
             className={cn("size-3 transition-transform duration-150", folded && "-rotate-90")}
             aria-hidden="true"
           />
-          {props.group}
+          {t(props.group)}
           <span className="tabular-nums text-muted-foreground">{props.files.length}</span>
         </button>
       </h2>
@@ -202,7 +206,7 @@ function Section(props: {
               onClick={() => setAll((value) => !value)}
               className="mt-3 text-xs text-muted-foreground underline-offset-2 outline-none hover:text-foreground hover:underline focus-visible:underline"
             >
-              {all ? "Show fewer" : `Show all ${props.files.length}`}
+              {all ? t("Show fewer") : t("Show all {count}", { count: props.files.length })}
             </button>
           ) : null}
         </>
@@ -225,6 +229,7 @@ function FolderFiles(props: {
   readonly emptyText: string;
   readonly onOpen: (file: ProjectFile) => void;
 }) {
+  const t = useStudioText();
   const { environmentId, root } = props;
   const listing = useEnvironmentQuery(
     projectEnvironment.listEntries({ environmentId, input: { cwd: root } }),
@@ -258,7 +263,7 @@ function FolderFiles(props: {
     : new Map(shownFiles.map((file) => [file.path, file.path] as const));
 
   return (
-    <section aria-label={props.label ?? "Files"} className="flex flex-col gap-6">
+    <section aria-label={props.label ?? t("Files")} className="flex flex-col gap-6">
       {props.label === null ? null : (
         <h2 className="flex min-w-0 items-baseline gap-2 border-b border-border pb-2">
           <FolderIcon
@@ -293,9 +298,9 @@ function FolderFiles(props: {
           )}
         >
           {listing.data === null
-            ? "Reading the folder"
+            ? t("Reading the folder")
             : props.query.trim() !== ""
-              ? "Nothing matches that."
+              ? t("Nothing matches that.")
               : props.emptyText}
         </p>
       ) : null}
@@ -314,9 +319,13 @@ function FoldersRow(props: {
   readonly onAdd: (folder: string) => void;
   readonly className?: string;
 }) {
+  const t = useStudioText();
   return (
-    <div className={cn("flex flex-wrap items-center gap-2", props.className)} aria-label="Folders">
-      <span className={MODULE_HEADING}>Folders</span>
+    <div
+      className={cn("flex flex-wrap items-center gap-2", props.className)}
+      aria-label={t("Folders")}
+    >
+      <span className={MODULE_HEADING}>{t("Folders")}</span>
       {props.folders.map((folder) => {
         const own = studioFolderKey(folder) === studioFolderKey(props.cwd);
         const folderName = studioFolderName(folder);
@@ -335,7 +344,7 @@ function FoldersRow(props: {
               <Button
                 variant="ghost-muted"
                 size="icon-xs"
-                aria-label={`Take ${folderName} out of the project`}
+                aria-label={t("Take {name} out of the project", { name: folderName })}
                 onClick={() => onRemove(folder)}
               >
                 <XIcon />
@@ -355,9 +364,10 @@ function FoldersRow(props: {
 
 /** The links the project's brief gathered, a web address opening in the browser. */
 function LinksList(props: { readonly links: ReadonlyArray<string> }) {
+  const t = useStudioText();
   return (
-    <section aria-label="Links" className={SECTION_STACK}>
-      <h2 className={MODULE_HEADING}>Links</h2>
+    <section aria-label={t("Links")} className={SECTION_STACK}>
+      <h2 className={MODULE_HEADING}>{t("Links")}</h2>
       <ul className="flex flex-col border-t border-border">
         {props.links.map((link) => (
           <li key={link} className="truncate border-b border-border p-3 text-sm">
@@ -391,6 +401,7 @@ export function ProjectPage(props: {
   /** This chat is on its first turn. */
   readonly firstTurnWorking: boolean;
 }) {
+  const t = useStudioText();
   const { environmentId, cwd, threadRef } = props;
   const [tab, setTab] = useState<"overview" | "files" | "references" | "threads">("overview");
   const [query, setQuery] = useState("");
@@ -551,12 +562,12 @@ export function ProjectPage(props: {
             {offers.length === 0 || composerRef === null ? null : (
               <Button size="sm" onClick={() => openNew()}>
                 <PlusIcon />
-                New
+                {t("New")}
               </Button>
             )}
             {plainWords ? null : (
               <ToggleGroup
-                aria-label="Project contents"
+                aria-label={t("Project contents")}
                 variant="underline"
                 size="compact"
                 value={[tab]}
@@ -573,10 +584,12 @@ export function ProjectPage(props: {
               >
                 {(
                   [
-                    ["overview", "Overview"],
-                    ["files", "Files"],
-                    ["references", "References"],
-                    ...(isProject ? [["threads", plainWords ? "Chats" : "Threads"] as const] : []),
+                    ["overview", t("Overview")],
+                    ["files", t("Files")],
+                    ["references", t("References")],
+                    ...(isProject
+                      ? [["threads", plainWords ? t("Chats") : t("Threads")] as const]
+                      : []),
                   ] as const
                 ).map(([id, label]) => (
                   <Toggle key={id} value={id}>
@@ -611,25 +624,25 @@ export function ProjectPage(props: {
             onChange={(event) => setQuery(event.target.value)}
             placeholder={
               tab === "files"
-                ? "Find a part, board or document"
+                ? t("Find a part, board or document")
                 : tab === "threads"
                   ? plainWords
-                    ? "Find a chat"
-                    : "Find a thread"
-                  : "Find a reference"
+                    ? t("Find a chat")
+                    : t("Find a thread")
+                  : t("Find a reference")
             }
-            aria-label="Find in the project"
+            aria-label={t("Find in the project")}
             size="sm"
           />
           <div
             role="group"
-            aria-label="View"
+            aria-label={t("View")}
             className={cn("flex shrink-0 gap-2", tab === "threads" && "invisible")}
           >
             <Button
               variant={view === "grid" ? "secondary" : "ghost-muted"}
               size="icon-sm"
-              aria-label="Show as tiles"
+              aria-label={t("Show as tiles")}
               aria-pressed={view === "grid"}
               onClick={() => chooseView("grid")}
             >
@@ -638,7 +651,7 @@ export function ProjectPage(props: {
             <Button
               variant={view === "list" ? "secondary" : "ghost-muted"}
               size="icon-sm"
-              aria-label="Show as a list"
+              aria-label={t("Show as a list")}
               aria-pressed={view === "list"}
               onClick={() => chooseView("list")}
             >
@@ -732,11 +745,15 @@ export function ProjectPage(props: {
               emptyText={
                 shownTab === "files"
                   ? folders.length > 1
-                    ? "Nothing filed here yet."
-                    : "Nothing here yet. The models, boards and documents the agent makes show up here."
+                    ? t("Nothing filed here yet.")
+                    : t(
+                        "Nothing here yet. The models, boards and documents the agent makes show up here.",
+                      )
                   : folders.length > 1
-                    ? "No references here."
-                    : "No references yet. Add sketches, photos, datasheets or links in the brief."
+                    ? t("No references here.")
+                    : t(
+                        "No references yet. Add sketches, photos, datasheets or links in the brief.",
+                      )
               }
               onOpen={openIn(folder)}
             />

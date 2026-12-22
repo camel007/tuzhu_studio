@@ -17,6 +17,7 @@ concurrency:
 
 jobs:
   pin:
+    if: github.repository == 'amywork777/studio'
     name: Move the pin to studio-base
     runs-on: ubuntu-24.04
     timeout-minutes: 10

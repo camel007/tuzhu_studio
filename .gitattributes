@@ -8,3 +8,8 @@ packages/source-control-github/schema/** linguist-generated
 packages/issue-tracker-linear/schema/** linguist-generated
 apps/server/schema/** linguist-generated
 **/*.graphql.ts linguist-generated
+# Keep exported models and PDF byte offsets intact across platforms.
+studio-sample/**/*.pdf binary
+studio-sample/**/*.step binary
+studio-sample/**/*.glb binary
+studio-sample/**/*.stl binary

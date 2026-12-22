@@ -1,3 +1,4 @@
+import { useStudioText } from "../i18n/useStudioText";
 import type { EnvironmentId } from "@t3tools/contracts";
 import { PlusIcon } from "lucide-react";
 import { useId, useState } from "react";
@@ -29,6 +30,7 @@ export function AddSkillTile(props: {
   readonly environmentId: EnvironmentId;
   readonly onAdded: (skill: string) => void;
 }) {
+  const t = useStudioText();
   const id = useId();
   const [open, setOpen] = useState(false);
   const [title, setTitle] = useState("");
@@ -56,23 +58,24 @@ export function AddSkillTile(props: {
             <PlusIcon aria-hidden="true" className="size-6 text-primary" />
           </span>
         }
-        name="Add a skill"
-        blurb="Teach the agent a job of your own."
+        name={t("Add a skill")}
+        blurb={t("Teach the agent a job of your own.")}
         note={null}
         onOpen={() => setOpen(true)}
       />
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogPopup className="max-w-md">
           <DialogHeader>
-            <DialogTitle>Add a skill</DialogTitle>
+            <DialogTitle>{t("Add a skill")}</DialogTitle>
             <DialogDescription>
-              A skill teaches the agent one job. It uses a skill when what you ask matches what the
-              skill is for.
+              {t(
+                "A skill teaches the agent one job. It uses a skill when what you ask matches what the skill is for.",
+              )}
             </DialogDescription>
           </DialogHeader>
           <DialogPanel>
             <div className="flex flex-col gap-2">
-              <Label htmlFor={`${id}-name`}>Name</Label>
+              <Label htmlFor={`${id}-name`}>{t("Name")}</Label>
               <Input
                 id={`${id}-name`}
                 value={title}
@@ -81,7 +84,7 @@ export function AddSkillTile(props: {
               />
             </div>
             <div className="flex flex-col gap-2">
-              <Label htmlFor={`${id}-for`}>What it is for</Label>
+              <Label htmlFor={`${id}-for`}>{t("What it is for")}</Label>
               <Textarea
                 id={`${id}-for`}
                 value={description}
@@ -92,10 +95,10 @@ export function AddSkillTile(props: {
           </DialogPanel>
           <DialogFooter>
             <Button size="sm" variant="ghost" onClick={() => setOpen(false)}>
-              Cancel
+              {t("Cancel")}
             </Button>
             <Button size="sm" disabled={!ready} onClick={() => void add()}>
-              Add skill
+              {t("Add skill")}
             </Button>
           </DialogFooter>
         </DialogPopup>

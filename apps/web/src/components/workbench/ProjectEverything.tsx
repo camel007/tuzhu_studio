@@ -1,3 +1,4 @@
+import { useStudioText } from "./i18n/useStudioText";
 import type { EnvironmentId, ScopedThreadRef } from "@t3tools/contracts";
 import { LayoutGridIcon, ListIcon, SearchIcon } from "lucide-react";
 import { useState } from "react";
@@ -112,6 +113,7 @@ function ListRows(props: {
   readonly parts: ReadonlyMap<string, FolderPart>;
   readonly onOpenFile: (root: string, path: string) => void;
 }) {
+  const t = useStudioText();
   const pictures = usePictures({
     environmentId: props.environmentId,
     cwd: props.root,
@@ -126,9 +128,9 @@ function ListRows(props: {
     const details =
       status === undefined || status === null
         ? file.file.folder === ""
-          ? "In the project's folder"
-          : `In ${file.file.folder}`
-        : capitalize(CHECK_STATUS[status].caption);
+          ? t("In the project's folder")
+          : t("In {name}", { name: file.file.folder })
+        : t(capitalize(CHECK_STATUS[status].caption));
     const picture = pictures.get(file.file.picture ?? file.file.path);
     return (
       <button
@@ -161,7 +163,7 @@ function ListRows(props: {
           <span className="truncate">{file.label}</span>
         </span>
         <span role="cell" className="truncate text-muted-foreground">
-          {file.kind}
+          {t(file.kind)}
         </span>
         <span role="cell" className="truncate text-muted-foreground">
           {details}
@@ -187,6 +189,7 @@ export function ProjectEverything(props: {
   readonly parts: ReadonlyMap<string, FolderPart>;
   readonly onOpenFile: (root: string, path: string) => void;
 }) {
+  const t = useStudioText();
   const [type, setType] = useState<ItemType | "All">("All");
   const [view, setView] = useState<"list" | "grid">(readView);
   const [all, setAll] = useState(false);
@@ -217,10 +220,10 @@ export function ProjectEverything(props: {
   const roots = [...new Set(shownFiles.map((item) => item.root))];
 
   return (
-    <section aria-label="Files" className={SECTION_STACK}>
+    <section aria-label={t("Files")} className={SECTION_STACK}>
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 className={MODULE_HEADING}>
-          Files
+          {t("Files")}
           <span className="tabular-nums text-muted-foreground">{items.length}</span>
         </h2>
         <div className="ms-auto flex min-w-0 items-center gap-2">
@@ -235,8 +238,8 @@ export function ProjectEverything(props: {
               <InputGroupInput
                 type="search"
                 size="sm"
-                placeholder="Filter files"
-                aria-label="Filter files"
+                placeholder={t("Filter files")}
+                aria-label={t("Filter files")}
                 value={query}
                 onChange={(event) => {
                   setQuery(event.target.value);
@@ -247,7 +250,7 @@ export function ProjectEverything(props: {
           )}
           {/* One segmented toggle, so which view is on reads at a glance. */}
           <ToggleGroup
-            aria-label="View"
+            aria-label={t("View")}
             variant="segmented"
             value={[view]}
             onValueChange={(next) => {
@@ -256,10 +259,10 @@ export function ProjectEverything(props: {
             }}
             className="shrink-0"
           >
-            <Toggle value="list" aria-label="Show as a list">
+            <Toggle value="list" aria-label={t("Show as a list")}>
               <ListIcon />
             </Toggle>
-            <Toggle value="grid" aria-label="Show as cards">
+            <Toggle value="grid" aria-label={t("Show as cards")}>
               <LayoutGridIcon />
             </Toggle>
           </ToggleGroup>
@@ -267,7 +270,7 @@ export function ProjectEverything(props: {
       </div>
       {present.length < 2 ? null : (
         <ToggleGroup
-          aria-label="Type"
+          aria-label={t("Type")}
           variant="underline"
           value={[shownType]}
           onValueChange={(next) => {
@@ -280,12 +283,13 @@ export function ProjectEverything(props: {
           className="flex-wrap"
         >
           <Toggle value="All">
-            All<span className="tabular-nums text-muted-foreground">{items.length}</span>
+            {t("All")}
+            <span className="tabular-nums text-muted-foreground">{items.length}</span>
           </Toggle>
           {present.map((entry) => (
-            <Toggle key={entry} value={entry} title={ITEM_TYPE_FORMATS[entry]}>
+            <Toggle key={entry} value={entry} title={t(ITEM_TYPE_FORMATS[entry])}>
               <KindMark group={entry} className="size-3.5" />
-              {entry}
+              {t(entry)}
               <span className="tabular-nums text-muted-foreground">{counts.get(entry)}</span>
             </Toggle>
           ))}
@@ -294,15 +298,18 @@ export function ProjectEverything(props: {
 
       {items.length === 0 ? (
         <p className="text-xs text-muted-foreground">
-          No files yet. Use New, or describe what to make in the chat, and what the agent makes
-          shows up here.
+          {t(
+            "No files yet. Use New, or describe what to make in the chat, and what the agent makes shows up here.",
+          )}
         </p>
       ) : matching.length === 0 ? (
         <p className="text-xs text-muted-foreground">
-          {shownType === "All" ? "No files match" : `No ${shownType} files match`} “{query.trim()}”.
+          {shownType === "All"
+            ? t("No files match “{query}”.", { query: query.trim() })
+            : t("No {type} files match “{query}”.", { type: t(shownType), query: query.trim() })}
         </p>
       ) : view === "list" ? (
-        <div role="table" aria-label="Files" className="flex flex-col">
+        <div role="table" aria-label={t("Files")} className="flex flex-col">
           <div
             role="row"
             className={cn(
@@ -310,9 +317,9 @@ export function ProjectEverything(props: {
               LIST_COLUMNS,
             )}
           >
-            <span role="columnheader">Name</span>
-            <span role="columnheader">Kind</span>
-            <span role="columnheader">Details</span>
+            <span role="columnheader">{t("Name")}</span>
+            <span role="columnheader">{t("Kind")}</span>
+            <span role="columnheader">{t("Details")}</span>
           </div>
           {roots.map((root) => (
             <ListRows

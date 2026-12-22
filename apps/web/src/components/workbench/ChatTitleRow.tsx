@@ -1,3 +1,4 @@
+import { useStudioText } from "./i18n/useStudioText";
 import { MessageSquareIcon } from "lucide-react";
 
 import { KIND_TINT } from "./kinds";
@@ -8,6 +9,7 @@ import { chatLabel } from "./workspaceTitle";
  * project and the tabs, and the chat names itself where its messages are.
  */
 export function ChatTitleRow(props: { readonly title: string }) {
+  const t = useStudioText();
   const label = chatLabel(props.title);
   return (
     <div
@@ -15,7 +17,9 @@ export function ChatTitleRow(props: { readonly title: string }) {
       data-studio-chat-title=""
     >
       <MessageSquareIcon className={`size-3.5 shrink-0 ${KIND_TINT}`} aria-hidden="true" />
-      <span className="min-w-0 truncate font-medium text-foreground">{label}</span>
+      <span className="min-w-0 truncate font-medium text-foreground">
+        {props.title === "New thread" || !props.title.trim() ? t(label) : label}
+      </span>
     </div>
   );
 }

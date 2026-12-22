@@ -6,8 +6,8 @@
 
 import { type BuiltPart, buildThenSwap } from "../newPart";
 
-/** The servo bracket: the example the Library's examples are in, unless one names another. */
-export const SAMPLE_ID = "servo-bracket";
+/** The default example for Toolbox links that omit a project. */
+export const SAMPLE_ID = "phone-stand";
 
 /** The file at the top of an example that says what it is; a copy is a project, so it stays out. */
 export const SAMPLE_MARKER = "studio-sample.json";

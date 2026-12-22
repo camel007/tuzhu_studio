@@ -1,3 +1,4 @@
+import { useStudioText } from "../workbench/i18n/useStudioText";
 import {
   lazy,
   Suspense,
@@ -178,6 +179,7 @@ function SettingsSectionIcon({ to }: { to: SettingsPath }) {
 }
 
 export function SettingsSidebarNav({ pathname }: { pathname: string }) {
+  const t = useStudioText();
   const gt = useGT();
   const m = useMessages();
   const navArea = workspaceAreaProps("settings-nav", 0, gt("Settings sections"));
@@ -197,7 +199,7 @@ export function SettingsSidebarNav({ pathname }: { pathname: string }) {
   const [compactSearchOpen, setCompactSearchOpen] = useState(false);
   const [activeResultIndex, setActiveResultIndex] = useState(0);
   const searchableItems = useAvailableSettingsSearchItems();
-  const results = searchSettings(query, searchableItems, m);
+  const results = searchSettings(query, searchableItems, (message) => t(m(message)));
   const isSearching = query.trim().length > 0;
   const hasResults = results.length > 0;
   const maxResultIndex = Math.max(results.length - 1, 0);
@@ -414,13 +416,15 @@ export function SettingsSidebarNav({ pathname }: { pathname: string }) {
                       <SettingsSectionIcon to={item.to} />
                       <span className="min-w-0 flex-1">
                         <span className="block truncate text-sm font-medium text-sidebar-foreground">
-                          {m(item.title)}
+                          {t(m(item.title))}
                         </span>
                         <span className="block truncate text-xs text-sidebar-muted-foreground/75">
-                          {settingsSearchSectionLabel(
-                            item.to,
-                            m(SETTINGS_SECTION_LABELS[item.to]),
-                            engineering,
+                          {t(
+                            settingsSearchSectionLabel(
+                              item.to,
+                              m(SETTINGS_SECTION_LABELS[item.to]),
+                              engineering,
+                            ),
                           )}
                         </span>
                       </span>
@@ -478,10 +482,12 @@ export function SettingsSidebarNav({ pathname }: { pathname: string }) {
                                       !compactSearchOpen && "max-md:sr-only",
                                     )}
                                   >
-                                    {settingsSectionLabel(
-                                      to,
-                                      m(SETTINGS_NAV_LABELS[to]),
-                                      engineering,
+                                    {t(
+                                      settingsSectionLabel(
+                                        to,
+                                        m(SETTINGS_NAV_LABELS[to]),
+                                        engineering,
+                                      ),
                                     )}
                                   </span>
                                 </SidebarMenuButton>

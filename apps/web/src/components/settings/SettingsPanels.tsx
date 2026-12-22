@@ -1,3 +1,4 @@
+import { useStudioText } from "../workbench/i18n/useStudioText";
 import { thrownErrorMessage } from "@t3tools/client-runtime/errors";
 import { m as resolveMessage } from "~/i18n/messages";
 import { NotificationSettings } from "./NotificationSettings";
@@ -172,6 +173,7 @@ const QUIT_CONFIRMATION_MODE_LABELS: Record<QuitConfirmationMode, string> = {
 const DEFAULT_DRIVER_KIND = ProviderDriverKind.make("codex");
 /** The id this machine's usage counts go under, to quote in a problem report. */
 function UsageIdRow(props: { readonly usageId: string }) {
+  const t = useStudioText();
   const setting = useSearchableSetting();
   const gt = useGT();
   const { copyToClipboard, isCopied } = useCopyToClipboard({
@@ -181,7 +183,7 @@ function UsageIdRow(props: { readonly usageId: string }) {
   return (
     <SettingsRow
       {...setting("usage-id")}
-      description={gt(
+      description={t(
         "Quote it in a problem report so this machine's counts can be found: {usageId}",
         { usageId: props.usageId },
       )}
@@ -215,6 +217,7 @@ function OutsideLink(props: { readonly href: string; readonly children: string }
  * where each project takes part: a change to the CAD tools goes to text-to-cad, one to the app to Studio.
  */
 function TextToCadRow(props: { readonly version: string | null }) {
+  const t = useStudioText();
   const setting = useSearchableSetting();
   const gt = useGT();
   if (props.version === null) return null;
@@ -222,8 +225,8 @@ function TextToCadRow(props: { readonly version: string | null }) {
     <>
       <SettingsRow
         id={setting("text-to-cad").id}
-        title={gt("text-to-cad {version}, included", { version: props.version })}
-        description={gt(
+        title={t("text-to-cad {version}, included", { version: props.version })}
+        description={t(
           "The CAD tools inside Studio. They update with Studio. To change them, contribute to text-to-cad.",
         )}
         control={
@@ -235,7 +238,7 @@ function TextToCadRow(props: { readonly version: string | null }) {
       />
       <SettingsRow
         {...setting("studio-source")}
-        description={gt("Studio is open source. To change the app itself, contribute here.")}
+        description={t("Studio is open source. To change the app itself, contribute here.")}
         control={<OutsideLink href={STUDIO_REPOSITORY}>GitHub</OutsideLink>}
       />
     </>
@@ -421,6 +424,7 @@ function AboutVersionSection(props: { readonly textToCadVersion: string | null }
 }
 
 export function useSettingsRestore(onRestored?: () => void) {
+  const t = useStudioText();
   const messages = useMessages();
   const gt = useGT();
   const {
@@ -550,7 +554,7 @@ export function useSettingsRestore(onRestored?: () => void) {
       ? [gt("Provider update checks")]
       : []),
     ...(settings.shareUsageData !== DEFAULT_UNIFIED_SETTINGS.shareUsageData
-      ? [gt("Share usage data")]
+      ? [t("Share usage data")]
       : []),
     ...(settings.continueThreadsAfterServerUpdate !==
     DEFAULT_UNIFIED_SETTINGS.continueThreadsAfterServerUpdate
@@ -601,10 +605,10 @@ export function useSettingsRestore(onRestored?: () => void) {
     const api = readLocalApi();
     const confirmed = await (api ?? ensureLocalApi()).dialogs.confirm(
       [
-        gt("Restore default settings?"),
-        gt("This will reset: {settings}.", {
+        t("Restore default settings?"),
+        t("This will reset: {settings}.", {
           settings: changedSettingLabels
-            .map((label) => engineeringRestoreLabel(label, isEngineeringInterface()))
+            .map((label) => t(engineeringRestoreLabel(label, isEngineeringInterface())))
             .join(", "),
         }),
       ].join("\n"),
@@ -1835,6 +1839,7 @@ function ScopedCompactIdleThreadsRow() {
 }
 
 export function ThreadsSettingsPanel() {
+  const t = useStudioText();
   const setting = useSearchableSetting();
   const messages = useMessages();
   const gt = useGT();
@@ -1899,23 +1904,23 @@ export function ThreadsSettingsPanel() {
   const mixedTextGenerationModel = useScopedSettingsMixed(["textGenerationModelSelection"]);
   const engineering = useEngineeringInterface();
   const autoSettleDaysCopy = engineeringSettingCopy("days-before-auto-settle", engineering);
-  const autoResumeCopy = engineeringSettingCopy("auto-resume-limited-threads", engineering);
+  const autoResumeCopy = engineeringSettingCopy("auto-resume-limited-threads", engineering, t);
 
   return (
     <SettingsPageContainer>
       {/* Studio hides the Add Project browser and clone rows, a coding tool's (`CODE_SETTINGS_ROWS`). */}
-      <SettingsSection id="new-projects" title={gt("New projects")}>
+      <SettingsSection id="new-projects" title={t("New projects")}>
         <SettingsRow
           serverScoped
           settingKeys={["newProjectsFolder"]}
           {...setting("new-projects-folder")}
-          description={gt(
+          description={t(
             "Where New makes a project's folder. The folder last chosen in New is saved here too.",
           )}
           resetAction={
             settings.newProjectsFolder !== DEFAULT_UNIFIED_SETTINGS.newProjectsFolder ? (
               <SettingResetButton
-                ariaLabel={gt("Reset new projects folder to default")}
+                ariaLabel={t("Reset new projects folder to default")}
                 onClick={() =>
                   updateSettings({ newProjectsFolder: DEFAULT_UNIFIED_SETTINGS.newProjectsFolder })
                 }
@@ -2475,6 +2480,7 @@ export function MaintenanceSettingsPanel() {
 }
 
 export function AboutSettingsPanel() {
+  const t = useStudioText();
   const setting = useSearchableSetting();
   const gt = useGT();
   const messages = useMessages();
@@ -2533,7 +2539,7 @@ export function AboutSettingsPanel() {
         {primaryEnvironmentId === null ? null : (
           <SettingsRow
             {...setting("welcome-page")}
-            description={gt("See your agents, import projects, and set up your phone.")}
+            description={t("See your agents, import projects, and set up your phone.")}
             control={
               <Button size="sm" variant="outline" render={<Link to="/welcome" />}>
                 <T context="verb, opens a page">Open</T>
@@ -2546,7 +2552,7 @@ export function AboutSettingsPanel() {
             serverScoped
             settingKeys={["shareUsageData"]}
             {...setting("usage-data")}
-            description={gt(
+            description={t(
               "Send anonymous counts of which features get used and how often. Never prompts, file names or designs. Turning it off deletes what was sent.",
             )}
             control={
@@ -2557,7 +2563,7 @@ export function AboutSettingsPanel() {
                 onCheckedChange={(checked) =>
                   updateSettings({ shareUsageData: Boolean(checked), usageDataAnswered: true })
                 }
-                aria-label={gt("Share usage data")}
+                aria-label={t("Share usage data")}
               />
             }
           />
@@ -2569,7 +2575,7 @@ export function AboutSettingsPanel() {
         ) : null}
         <SettingsRow
           {...setting("report-problem")}
-          description={gt("Open a new issue with the versions and machine filled in.")}
+          description={t("Open a new issue with the versions and machine filled in.")}
           control={
             <Button
               render={
@@ -2587,7 +2593,7 @@ export function AboutSettingsPanel() {
               size="sm"
               variant="outline"
             >
-              <T>Report a problem</T>
+              {t("Report a problem")}
             </Button>
           }
         />
@@ -2598,16 +2604,16 @@ export function AboutSettingsPanel() {
           {...setting("privacy-policy")}
           description={
             telemetryOff === undefined
-              ? gt(
+              ? t(
                   "Usage counts never carry your prompts, file names or designs, and they go only to {app}. Its README lists every count it can send.",
                   { app: APP_BASE_NAME },
                 )
-              : gt(
+              : t(
                   "Usage counts never carry your prompts, file names or designs, and they go only to {app}. Its README lists every count it can send. {telemetryOff}",
                   { app: APP_BASE_NAME, telemetryOff },
                 )
           }
-          control={<OutsideLink href={STUDIO_USAGE_DATA}>{gt("What is sent")}</OutsideLink>}
+          control={<OutsideLink href={STUDIO_USAGE_DATA}>{t("What is sent")}</OutsideLink>}
         />
         <SettingsRow
           {...setting("open-source-licenses")}

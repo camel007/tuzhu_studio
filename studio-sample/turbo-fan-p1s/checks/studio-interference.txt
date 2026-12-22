@@ -1,0 +1,1 @@
+OK P1S: no two parts share volume (65 parts at 1 pose, the boxes of 173 pairs met: 173 kept, in 0.95 s, the result kept from the last check of this document)

@@ -52,6 +52,8 @@ const ICONS: Record<string, string> = {
   "/favicon-16x16.png": "image/png",
   "/favicon-32x32.png": "image/png",
   "/apple-touch-icon.png": "image/png",
+  "/icon-192x192.png": "image/png",
+  "/icon-512x512.png": "image/png",
 };
 
 // T3 Code's splash colors in index.html: its accents, light then dark, and its dark background.
@@ -157,11 +159,11 @@ function brandCopyPlugin(): Plugin {
       if (from.includes("/node_modules/") || from === wrapper) return null;
       return wrapper;
     },
-    // A brand ships English only: no other language is offered or followed from the system.
+    // Keep the source language and the complete Simplified Chinese catalog.
     load(id) {
-      if (id.split("?")[0] !== GT_CONFIG) return null;
+      if (NodePath.normalize(id.split("?")[0] ?? "") !== GT_CONFIG) return null;
       const config = JSON.parse(NodeFS.readFileSync(GT_CONFIG, "utf8")) as Record<string, unknown>;
-      return JSON.stringify({ ...config, locales: [] });
+      return JSON.stringify({ ...config, locales: ["zh"] });
     },
   };
 }

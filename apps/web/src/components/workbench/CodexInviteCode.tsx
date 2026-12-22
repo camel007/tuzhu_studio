@@ -1,3 +1,4 @@
+import { useStudioText } from "./i18n/useStudioText";
 import { useAtomValue } from "@effect/atom-react";
 import {
   isAtomCommandInterrupted,
@@ -140,6 +141,7 @@ export function CodexInviteDialog(props: {
 }) {
   const { environmentId, instanceId, onClose } = props;
   const { instance, save } = useCodexInstance(environmentId, instanceId);
+  const t = useStudioText();
   const [code, setCode] = useState("");
   const [step, setStep] = useState<"code" | "checking" | "codex" | "saving">("code");
   const [error, setError] = useState<string | null>(null);
@@ -185,15 +187,17 @@ export function CodexInviteDialog(props: {
           }}
         >
           <DialogHeader>
-            <DialogTitle>Use an invite code</DialogTitle>
+            <DialogTitle>{t("Use an invite code")}</DialogTitle>
             <DialogDescription>
-              Paste the code from your invite. With it, Studio's AI works without a subscription.
+              {t(
+                "Paste the code from your invite. With it, Studio's AI works without a subscription.",
+              )}
             </DialogDescription>
           </DialogHeader>
           <DialogPanel>
             <div className="flex flex-col gap-2">
               <Input
-                aria-label="Invite code"
+                aria-label={t("Invite code")}
                 placeholder="STUDIO-XXXX-XXXX-XXXX"
                 autoComplete="off"
                 spellCheck={false}
@@ -219,16 +223,18 @@ export function CodexInviteDialog(props: {
           </DialogPanel>
           <DialogFooter>
             <Button type="button" variant="ghost" onClick={onClose}>
-              Cancel
+              {t("Cancel")}
             </Button>
             <Button type="submit" disabled={busy || normalizedInviteCode(code).length === 0}>
-              {step === "checking"
-                ? "Checking..."
-                : step === "codex"
-                  ? "Setting up..."
-                  : step === "saving"
-                    ? "Saving..."
-                    : "Use code"}
+              {t(
+                step === "checking"
+                  ? "Checking..."
+                  : step === "codex"
+                    ? "Setting up..."
+                    : step === "saving"
+                      ? "Saving..."
+                      : "Use code",
+              )}
             </Button>
           </DialogFooter>
         </form>
@@ -244,19 +250,20 @@ export function CodexInviteDialog(props: {
  * to the screen, which stays while Codex's card changes setup underneath.
  */
 export function InviteCodeRow(props: { readonly config: unknown; readonly onUse: () => void }) {
+  const t = useStudioText();
   const engineering = useEngineeringInterface();
   if (!engineering || usesInvite(props.config)) return null;
   return (
     <div className="flex flex-wrap items-center gap-3 rounded-lg border border-border bg-background p-3">
       <TicketIcon className="size-5 shrink-0 text-muted-foreground" aria-hidden="true" />
       <div className="min-w-0 flex-1">
-        <h3 className="text-sm font-medium">Invite code</h3>
+        <h3 className="text-sm font-medium">{t("Invite code")}</h3>
         <p className="mt-0.5 text-xs leading-relaxed text-muted-foreground">
-          Have a code someone sent you? Use it instead of a subscription.
+          {t("Have a code someone sent you? Use it instead of a subscription.")}
         </p>
       </div>
       <Button size="sm" variant="outline" onClick={props.onUse}>
-        Use an invite code
+        {t("Use an invite code")}
       </Button>
     </div>
   );
@@ -320,6 +327,7 @@ export function CodexInviteSettingsRow(props: {
   readonly provider: ServerProvider | undefined;
   readonly readOnly: boolean;
 }) {
+  const t = useStudioText();
   const engineering = useEngineeringInterface();
   const { instance, save } = useCodexInstance(props.environmentId, props.instanceId);
   const [inviting, setInviting] = useState(false);
@@ -329,11 +337,11 @@ export function CodexInviteSettingsRow(props: {
   return (
     <div className="border-t border-border/50">
       <SettingsRow
-        title="Invite code"
+        title={t("Invite code")}
         description={
           invited
-            ? "Codex runs on an invite, without a ChatGPT plan."
-            : "Use one instead of a ChatGPT account."
+            ? t("Codex runs on an invite, without a ChatGPT plan.")
+            : t("Use one instead of a ChatGPT account.")
         }
         control={
           invited ? (
@@ -343,7 +351,7 @@ export function CodexInviteSettingsRow(props: {
               disabled={props.readOnly}
               onClick={() => void save(instanceWithoutInvite(instance)).then(setError)}
             >
-              Stop using it
+              {t("Stop using it")}
             </Button>
           ) : (
             <Button
@@ -352,7 +360,7 @@ export function CodexInviteSettingsRow(props: {
               disabled={props.readOnly}
               onClick={() => setInviting(true)}
             >
-              Use an invite code
+              {t("Use an invite code")}
             </Button>
           )
         }

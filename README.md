@@ -1,4 +1,19 @@
-# Studio
+# 图铸 Studio
+
+图铸 Studio 是基于 [Studio](https://github.com/amywork777/studio) 的简体中文 CAD 工作台。可以在同一个窗口里调整参数、查看装配体、检查尺寸和整理工程资料。
+
+Windows 开发版的首次安装、启动与重建见 [使用说明](tuzhu/README.md)。主应用在 `main`，CAD 编辑器的简中版本在同仓库的 [codex/tuzhu-studio-base](https://github.com/camel007/tuzhu_studio/tree/codex/tuzhu-studio-base) 分支，`text-to-cad` 子模块固定使用与 Studio 配套的提交。
+
+## 从示例开始
+
+在首页选择卡片，Studio 会创建可编辑的项目副本。示例文件保持原样。
+
+- [暴力风扇](studio-sample/turbo-fan-p1s/README.md) · 修改叶尖半径和握柄壁厚，查看 14 个模块的[爆炸图](studio-sample/turbo-fan-p1s/pictures/exploded.png)、[渲染图](studio-sample/turbo-fan-p1s/pictures/hero.png)和[结构设计册](studio-sample/turbo-fan-p1s/P1S-design.pdf)。该模型用于结构评审，未做样机测试。
+- [手机支架](studio-sample/phone-stand/README.md) · 调整倾角和宽度，检查手机与支架的配合，查看工程图和打印资料。
+
+![暴力风扇模块分解](studio-sample/turbo-fan-p1s/pictures/exploded.png)
+
+## Upstream Studio
 
 Studio is a CAD app for mechanical engineers where an agent designs the part with you. You
 describe a bracket, an enclosure or a sheet-metal part. The agent writes it as code with
@@ -8,8 +23,8 @@ check and versions sit beside the chat. You can also edit the model by hand.
 text-to-cad is the `text-to-cad/` submodule, and as it updates, Studio updates. Studio is MIT
 licensed.
 
-- **Download for Mac or Windows:** [texttocad.studio](https://texttocad.studio)
-- **Build and run it from source:** [STUDIO.md](STUDIO.md)
+- **Upstream downloads for Mac and Windows:** [texttocad.studio](https://texttocad.studio)
+- **Upstream architecture and build notes:** [STUDIO.md](STUDIO.md)
 - **The rules every change keeps:** [Studio's laws](AGENTS.md#studios-laws)
 
 ## How the code is organized
@@ -35,9 +50,9 @@ plain whose code is whose:
   - `studio-sample/`: the example projects.
   - `infra/usage`: the receiver for the anonymous usage counts below.
   - `scripts/studio-*`: building, checking and releasing the app.
-- **text-to-cad**, Jake's CAD tools, as the `text-to-cad/` submodule. It points at `studio-base`
-  on [Studio's fork](https://github.com/amywork777/text-to-cad-upstream): Jake's releases with
-  Studio's changes on top, such as edit mode and the viewer's look. The fork lists the files of
+- **text-to-cad**, Jake's CAD tools, as the `text-to-cad/` submodule. Our branch builds on
+  [Studio’s CAD fork](https://github.com/amywork777/text-to-cad-upstream) and adds Chinese
+  editing tools and bilingual command search. The fork lists the files of
   Jake's that those changes touch in `scripts/studio-jake-edits.txt`.
 
 The app ships its own copy of the CAD tools at that version. It never uses or changes a

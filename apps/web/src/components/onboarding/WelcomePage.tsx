@@ -141,6 +141,7 @@ export function WelcomePage({
   const { environments } = useEnvironments();
   // Studio's engineering interface signs in to an AI and is done: Home brings in files and samples.
   const studio = useEngineeringInterface();
+  const zh = useLocale() === "zh";
   const gt = useGT();
   const agentReady = useWelcomeAgents(environmentId).readyCount > 0;
   // The phone and `t3` on PATH belong to the primary computer, so only it offers them.
@@ -303,10 +304,17 @@ export function WelcomePage({
             </p>
             {studio ? (
               <p className="mt-1.5 text-sm text-muted-foreground">
-                <T>
-                  Studio's AI runs on your own Claude or Codex subscription, or on an invite code.
-                  Set up one now; you can add another later in Settings.
-                </T>
+                {zh ? (
+                  <T>
+                    使用自己的 Claude 或 Codex 订阅，或通过邀请码启用
+                    AI。你可以稍后在设置中添加其他智能体。
+                  </T>
+                ) : (
+                  <T>
+                    Studio's AI runs on your own Claude or Codex subscription, or on an invite code.
+                    Set up one now; you can add another later in Settings.
+                  </T>
+                )}
               </p>
             ) : null}
             <div className="mt-10 border-t border-border/60">
@@ -365,14 +373,21 @@ export function WelcomePage({
 
 function TelemetryNotice({ environmentId }: { readonly environmentId: EnvironmentId }) {
   const messages = useMessages();
+  const zh = useLocale() === "zh";
   const telemetryOff = managedTelemetryOffMessage(useManagedPolicy(environmentId), messages);
   // True of every build: usage counts carry no prompts, file names or geometry (`AnalyticsService.ts`).
   return (
     <p className="mt-auto pt-12 text-2xs leading-relaxed text-muted-foreground/70">
       {telemetryOff === undefined ? null : `${telemetryOff} `}
-      <T>
-        <Var>{APP_BASE_NAME}</Var> never sends your prompts, file names or designs.
-      </T>
+      {zh ? (
+        <T>
+          <Var>{APP_BASE_NAME}</Var> 的使用统计不包含提示词、文件名或设计内容。
+        </T>
+      ) : (
+        <T>
+          <Var>{APP_BASE_NAME}</Var> never sends your prompts, file names or designs.
+        </T>
+      )}
     </p>
   );
 }

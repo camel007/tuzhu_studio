@@ -1,3 +1,4 @@
+import { useStudioText } from "./i18n/useStudioText";
 import type { EnvironmentId } from "@t3tools/contracts";
 import { useLocation, useNavigate, useRouter } from "@tanstack/react-router";
 import {
@@ -45,6 +46,7 @@ export function useOpenLibrary() {
  */
 export function StudioHomeLink(props: { readonly environmentId: EnvironmentId }) {
   const waiting = waitingChats(useAllChats(props.environmentId).chats).length;
+  const t = useStudioText();
   const { mark, go, leave } = usePlaces();
   const openLibrary = useOpenLibrary();
   const toolboxShown = useToolboxOpen((state) => state.open);
@@ -52,14 +54,14 @@ export function StudioHomeLink(props: { readonly environmentId: EnvironmentId })
     <SidebarMenu aria-label="Studio">
       <PlaceItem
         icon={HomeIcon}
-        label="Home"
+        label={t("Home")}
         count={waiting}
         marked={mark === "home"}
         onClick={() => go("/")}
       />
       <PlaceItem
         icon={ToolCaseIcon}
-        label="Toolbox"
+        label={t("Toolbox")}
         marked={mark === "library" || toolboxShown}
         onClick={() => {
           leave();
@@ -78,29 +80,30 @@ export function StudioHomeLink(props: { readonly environmentId: EnvironmentId })
  * way out.
  */
 export function StudioFootLinks() {
+  const t = useStudioText();
   const { mark, go } = usePlaces();
   return (
-    <SidebarMenu aria-label="More">
+    <SidebarMenu aria-label={t("More")}>
       <SidebarMenuItem>
         <SidebarMenuButton
           size="compact"
-          aria-label="Feedback, on Discord"
+          aria-label={t("Feedback, on Discord")}
           render={<a href={TEXT_TO_CAD_DISCORD} target="_blank" rel="noreferrer noopener" />}
         >
           <MessageCircleIcon aria-hidden="true" />
-          <span className="flex-1">Feedback</span>
+          <span className="flex-1">{t("Feedback")}</span>
         </SidebarMenuButton>
       </SidebarMenuItem>
       <PlaceItem
         icon={Trash2Icon}
-        label="Trash"
+        label={t("Trash")}
         marked={mark === "trash"}
         onClick={() => go("/trash")}
       />
       {mark === "settings" ? null : (
         <PlaceItem
           icon={SettingsIcon}
-          label="Settings"
+          label={t("Settings")}
           marked={false}
           onClick={() => go("/settings")}
         />
@@ -130,6 +133,7 @@ function PlaceItem(props: {
   readonly count?: number;
   readonly onClick: () => void;
 }) {
+  const t = useStudioText();
   const Icon = props.icon;
   const count = props.count ?? 0;
   return (
@@ -138,7 +142,11 @@ function PlaceItem(props: {
         size="compact"
         isActive={props.marked}
         aria-current={props.marked ? "page" : undefined}
-        aria-label={count > 0 ? `${props.label}, ${count} waiting on you` : props.label}
+        aria-label={
+          count > 0
+            ? t("{name}, {count} waiting on you", { name: props.label, count })
+            : props.label
+        }
         onClick={props.onClick}
       >
         <Icon aria-hidden="true" />

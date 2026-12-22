@@ -7,12 +7,11 @@ import type {
   EnvironmentProject,
   EnvironmentThreadShell,
 } from "@t3tools/client-runtime/state/models";
-import type { ScopedThreadRef } from "@t3tools/contracts";
+import type { EnvironmentId, ScopedThreadRef } from "@t3tools/contracts";
 import { useNavigate } from "@tanstack/react-router";
 import { useEffect } from "react";
 
 import { useComposerDraftStore } from "~/composerDraftStore";
-import { toastManager } from "../ui/toast";
 import { useNewThreadHandler } from "~/hooks/useHandleNewThread";
 import { readProject } from "~/state/entities";
 import { buildThreadRouteParams } from "~/threadRoutes";
@@ -20,6 +19,7 @@ import { readOpened, rememberOpened, threadToOpen } from "./openedThreads";
 import { showProjectOverview } from "./projectTabs";
 import { waitingChat } from "./recentActivity";
 import { foldSidebarForPart } from "./sidebarFold";
+import { useResolveProjectFolder } from "./useProjectFolders";
 
 /** Remembers the thread on screen as the one last open in its project. */
 export function useRememberOpened(threadRef: ScopedThreadRef | null): void {
@@ -30,32 +30,16 @@ export function useRememberOpened(threadRef: ScopedThreadRef | null): void {
   }, [threadKey]);
 }
 
-/** What Studio says when a project's folder is not where the project says (moved, renamed, deleted). */
-export function missingFolderNotice(
-  project: {
-    readonly name: string;
-    readonly folders: ReadonlyArray<string>;
-  } | null,
-): { readonly title: string; readonly description: string } {
-  const name = project?.name.trim() || "this project";
-  const where = project?.folders[0];
-  return {
-    title: `Studio can't find ${name}'s folder`,
-    description: where
-      ? `It should be at ${where}. Move the folder back there, then open the project again.`
-      : "Its folder was moved or deleted. Move it back, then open the project again.",
-  };
-}
-
 /**
  * Opens Overview with the project's saved tabs. An explicit file selection can supply its own
  * view. The project uses a waiting chat when available, then a recent chat or a draft.
  */
-export function useOpenProject() {
+export function useOpenProject(environmentId: EnvironmentId) {
   const navigate = useNavigate();
+  const resolveFolder = useResolveProjectFolder(environmentId);
   const handleNewThread = useNewThreadHandler();
   return async (
-    folder: EnvironmentProject | null,
+    knownFolder: EnvironmentProject | null,
     threads: ReadonlyArray<EnvironmentThreadShell>,
     show?: (ref: ScopedThreadRef) => void,
     project: { readonly name: string; readonly folders: ReadonlyArray<string> } | null = null,
@@ -73,10 +57,8 @@ export function useOpenProject() {
       await navigate({ to: "/$environmentId/$threadId", params: buildThreadRouteParams(ref) });
       return;
     }
-    if (folder === null) {
-      toastManager.add({ type: "error", ...missingFolderNotice(project) });
-      return;
-    }
+    const folder = knownFolder ?? (await resolveFolder(project));
+    if (folder === null) return;
     const projectRef = scopeProjectRef(folder.environmentId, folder.id);
     const showView =
       show ?? ((ref: ScopedThreadRef) => showProjectOverview(ref, folder.workspaceRoot));

@@ -1,3 +1,4 @@
+import { useStudioText } from "../i18n/useStudioText";
 import type { LucideIcon } from "lucide-react";
 import { type CSSProperties, Fragment, type ReactNode } from "react";
 
@@ -154,9 +155,10 @@ export function LibraryShelf(props: {
  * shelves take the width left beside it, so a cover stays one size on every shelf.
  */
 export function ShelfIndex(props: { readonly shelves: ReadonlyArray<Shelf> }) {
+  const t = useStudioText();
   return (
     <nav
-      aria-label="Shelves"
+      aria-label={t("Shelves")}
       className="sticky top-0 hidden w-40 shrink-0 flex-col gap-0.5 @3xl:flex"
     >
       {props.shelves.map((shelf, index) => {

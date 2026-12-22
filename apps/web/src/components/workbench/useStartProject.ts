@@ -19,6 +19,7 @@ import {
   startMessage,
 } from "./startProject";
 import { useCreateStudioProject } from "./useCreateStudioProject";
+import { useResolveProjectFolder } from "./useProjectFolders";
 
 /**
  * How Home starts work: from a description and what is attached, in a new project or as a new
@@ -98,6 +99,7 @@ const showOverviewBeside = (threadRef: ScopedThreadRef) =>
  */
 function useStartProject(environmentId: EnvironmentId) {
   const create = useCreateStudioProject(environmentId);
+  const resolveFolder = useResolveProjectFolder(environmentId);
   const handleNewThread = useNewThreadHandler();
 
   return async (start: ProjectStart): Promise<boolean> => {
@@ -124,8 +126,8 @@ function useStartProject(environmentId: EnvironmentId) {
           files,
         });
       };
-      const folder = start.project?.folder ?? null;
       if (start.project !== null) {
+        const folder = start.project.folder ?? (await resolveFolder(start.project.project));
         if (folder === null) return false;
         await prepare(folder.workspaceRoot, false);
         const draft = await handleNewThread(scopeProjectRef(folder.environmentId, folder.id));

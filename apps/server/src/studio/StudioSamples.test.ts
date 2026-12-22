@@ -98,11 +98,8 @@ it.effect("lists every example Studio ships, each with its files in place", () =
     const samples = yield* readSamples(dir);
 
     assert.deepStrictEqual(samples.map((sample) => sample.id).toSorted(), [
-      "desk-lamp",
-      "motor-mount",
       "phone-stand",
-      "servo-bracket",
-      "shelf-bracket",
+      "turbo-fan-p1s",
     ]);
     for (const sample of samples) {
       // Each opens on a model's script (a copy builds it and opens its document), which is there.
@@ -118,7 +115,9 @@ it.effect("lists every example Studio ships, each with its files in place", () =
         assert.match(script, /\.material = /, sample.id);
       }
     }
-    // The CNC part carries its requirements on the model: the example 3D PMI's library entry opens.
-    assert.include(samples.find((sample) => sample.id === "motor-mount")?.shows ?? [], "3D PMI");
+    assert.include(
+      samples.find((sample) => sample.id === "turbo-fan-p1s")?.shows ?? [],
+      "Exploded view",
+    );
   }).pipe(Effect.provide(NodeServices.layer)),
 );

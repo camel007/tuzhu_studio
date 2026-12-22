@@ -123,7 +123,7 @@
   align-self: center;
 }
 
-/* The splash plays text-to-cad's build animation (splash.svg), which reads at a larger size. */
+/* Leave room for the three faces of the Tuzhu mark to settle into place. */
 #boot-shell-logo {
   width: 112px;
   height: 112px;

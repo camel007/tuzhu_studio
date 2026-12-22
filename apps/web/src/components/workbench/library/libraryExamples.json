@@ -1,116 +1,82 @@
 {
   "doc:part": {
-    "example": "parts/horn_adapter.py"
+    "example": "parts/phone_stand.py"
   },
   "doc:assembly": {
-    "example": "assemblies/servo_mount.py"
+    "sample": "turbo-fan-p1s",
+    "example": "assemblies/turbo_fan.py"
   },
-  "doc:sheet-metal": {
-    "example": "parts/servo_bracket.py"
-  },
+  "doc:sheet-metal": null,
   "doc:drawing": {
-    "example": "drawings/servo_bracket_drawing.pdf"
+    "example": "drawings/phone_stand_drawing.pdf"
   },
-  "doc:simulation": {
-    "example": "studies/servo_bracket/result.glb"
-  },
+  "doc:simulation": null,
   "doc:fit-mass": {
-    "example": "assemblies/servo_mount_fit.md"
+    "example": "docs/phone_stand_mass_and_tip.md"
   },
-  "doc:drawing-check": {
-    "example": "checks/servo_bracket.drawing-check.json"
-  },
+  "doc:drawing-check": null,
   "doc:concepts": null,
   "doc:manufacturing-check": {
-    "example": "parts/servo_bracket_sheet_metal.md"
+    "example": "parts/phone_stand_fdm.md"
   },
-  "doc:cam-job": {
-    "example": "cam/horn_adapter/result.glb"
-  },
+  "doc:cam-job": null,
   "doc:print": null,
-  "doc:pmi": {
-    "sample": "motor-mount",
-    "example": "parts/motor_plate.py"
-  },
-  "doc:cut-file": {
-    "example": "cut/servo_bracket_cut.dxf"
-  },
-  "doc:order": {
-    "example": "cut/servo_bracket_sendcutsend.md"
-  },
-  "doc:standard-parts": {
-    "example": "parts/imported/iso4762_socket_head_cap_screw_m3x8.step"
-  },
-  "doc:circuit-board": {
-    "example": "electronics/servo_power.kicad_pcb"
-  },
+  "doc:pmi": null,
+  "doc:cut-file": null,
+  "doc:order": null,
+  "doc:standard-parts": null,
+  "doc:circuit-board": null,
   "doc:export": {
-    "example": "parts/servo_bracket.3mf"
+    "example": "parts/phone_stand_print.3mf"
   },
   "doc:parts-list": {
-    "example": "docs/servo_mount_parts_list.md"
+    "sample": "turbo-fan-p1s",
+    "example": "part-index.csv"
   },
-  "doc:instructions": {
-    "sample": "desk-lamp",
-    "example": "docs/desk_lamp_work_instructions.pdf"
-  },
+  "doc:instructions": null,
   "doc:exploded": {
-    "example": "pictures/servo_mount_exploded.png"
+    "sample": "turbo-fan-p1s",
+    "example": "pictures/exploded.png"
   },
   "doc:pictures": {
-    "example": "pictures/servo_mount_angle.png"
+    "example": "pictures/phone_stand_portrait_angle.png"
   },
   "doc:motion-video": {
-    "example": "assemblies/servo_mount.py"
+    "sample": "turbo-fan-p1s",
+    "example": "GLB/P1S.glb"
   },
-  "doc:test-plan": {
-    "example": "docs/servo_mount_test_plan.md"
-  },
-  "doc:write-up": {
-    "example": "docs/servo_bracket_strength_report.md"
-  },
-  "doc:robot": {
-    "example": "robots/servo_mount.urdf"
-  },
+  "doc:test-plan": null,
+  "doc:write-up": null,
+  "doc:robot": null,
   "doc:prd": {
     "example": "docs/prd.md"
   },
-  "doc:requirements": {
-    "example": "docs/engineering_requirements.md"
-  },
-  "doc:fmea": {
-    "example": "docs/fmea.md"
-  },
+  "doc:requirements": null,
+  "doc:fmea": null,
   "doc:design-review": {
-    "example": "docs/design_review.md"
+    "sample": "turbo-fan-p1s",
+    "example": "P1S-design.pdf"
   },
   "skill:text-to-cad/cad": {
-    "example": "parts/servo_bracket.py"
+    "example": "parts/phone_stand.py"
   },
-  "skill:text-to-cad/cam": {
-    "example": "cam/horn_adapter/result.glb"
-  },
+  "skill:text-to-cad/cam": null,
   "skill:text-to-cad/engineering-drawing": {
-    "example": "drawings/servo_bracket_drawing.pdf"
+    "example": "drawings/phone_stand_drawing.pdf"
   },
-  "skill:text-to-cad/fea": {
-    "example": "studies/servo_bracket/result.glb"
-  },
+  "skill:text-to-cad/fea": null,
   "skill:text-to-cad/implicits": null,
-  "skill:text-to-cad/pcb": {
-    "example": "electronics/servo_power.kicad_pcb"
-  },
+  "skill:text-to-cad/pcb": null,
   "skill:text-to-cad/print3d": null,
-  "skill:text-to-cad/robot-simulation": {
-    "example": "robots/servo_mount.urdf"
+  "skill:text-to-cad/robot-simulation": null,
+  "skill:text-to-cad/sendcutsend": null,
+  "skill:text-to-cad/work-instructions": null,
+  "doc:render": {
+    "sample": "turbo-fan-p1s",
+    "example": "pictures/hero.png"
   },
-  "skill:text-to-cad/sendcutsend": {
-    "example": "cut/servo_bracket_sendcutsend.md"
-  },
-  "skill:text-to-cad/work-instructions": {
-    "sample": "desk-lamp",
-    "example": "docs/desk_lamp_work_instructions.pdf"
-  },
-  "doc:render": null,
-  "skill:text-to-cad/render": null
+  "skill:text-to-cad/render": {
+    "sample": "turbo-fan-p1s",
+    "example": "pictures/hero.png"
+  }
 }

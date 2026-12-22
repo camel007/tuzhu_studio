@@ -1,4 +1,6 @@
 node_modules
+/.local/
+/tuzhu/Starship-Trial.cmd
 .bun
 .turbo
 .DS_Store

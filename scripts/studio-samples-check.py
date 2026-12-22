@@ -5,9 +5,7 @@ did not exit 0.
 Each example is copied to a scratch folder first, so the run writes nothing into the example, and run from its
 copy's root in the order its READMEs give: the models (each script declaring an `@model`), then `exports.py`, which
 writes the files the rest read, then every other script (drawings, work instructions, checks). A script that takes
-arguments on its command line (a probe its README gives arguments to) and the shared `sizes.py` are left out. The
-motor mount's `checks/motor_plate_pmi.py` exits 1 unless the plate's PMI has every face covered and no annotation
-unattached, so it is this run's PMI check too.
+arguments on its command line, imported helpers and optional publishing tools are left out.
 
     text-to-cad/.venv/bin/python scripts/studio-samples-check.py [example ...]
 
@@ -39,6 +37,10 @@ def scripts(sample: Path) -> list[Path]:
         relative = path.relative_to(sample)
         if "imported" in relative.parts or "__pycache__" in relative.parts or path.name == "sizes.py":
             continue
+        if sample.name == "turbo-fan-p1s" and relative.as_posix() in {
+            "assemblies/airflow.py", "assemblies/geometry.py", "assemblies/grip.py", "src/plates.py",
+        }:
+            continue
         text = path.read_text(encoding="utf-8")
         if "sys.argv" in text:
             continue
@@ -63,6 +65,10 @@ def main() -> int:
     asked = sys.argv[1:]
     samples = [path for path in sorted(SAMPLES.iterdir()) if (path / "studio-sample.json").is_file()
                and (not asked or path.name in asked)]
+    missing = set(asked or ["phone-stand", "turbo-fan-p1s"]) - {sample.name for sample in samples}
+    if missing:
+        print(f"Missing example: {', '.join(sorted(missing))}", file=sys.stderr)
+        return 1
     env = dict(os.environ)
     env["PYTHONPATH"] = os.pathsep.join([*map(str, CAD_SRC), *filter(None, [env.get("PYTHONPATH")])])
     isolated = all(env.get(name) for name in ("CAD_STATE_DIR", "CAD_CACHE_DIR", "CAD_ENGINE_DIR"))

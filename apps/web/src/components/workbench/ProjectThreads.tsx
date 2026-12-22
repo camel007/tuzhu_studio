@@ -1,3 +1,4 @@
+import { useStudioText } from "./i18n/useStudioText";
 import { scopeThreadRef } from "@t3tools/client-runtime/environment";
 import type { ScopedProjectRef, ThreadId } from "@t3tools/contracts";
 import { useNavigate } from "@tanstack/react-router";
@@ -54,6 +55,7 @@ export function ProjectThreads(props: {
   /** The chats waiting on the person are kept among the `limit` first, however old. */
   readonly waitingFirst?: boolean;
 }) {
+  const t = useStudioText();
   const navigate = useNavigate();
   useNowMinute();
   const plainWords = useEngineeringInterface();
@@ -75,18 +77,18 @@ export function ProjectThreads(props: {
     return (
       <p className="py-6 text-center text-xs text-muted-foreground">
         {needle !== ""
-          ? "Nothing matches that."
+          ? t("Nothing matches that.")
           : plainWords
-            ? "No chats yet. The work you start in this project shows up here."
-            : "No threads in this project yet."}
+            ? t("No chats yet. The work you start in this project shows up here.")
+            : t("No threads in this project yet.")}
       </p>
     );
   }
   return (
-    <div className="flex flex-col gap-3" aria-label={plainWords ? "Chats" : "Threads"}>
+    <div className="flex flex-col gap-3" aria-label={plainWords ? t("Chats") : t("Threads")}>
       {days.map(({ day, threads }) => (
-        <section key={day} aria-label={day} className={SECTION_STACK}>
-          <h3 className={GROUP_LABEL}>{day}</h3>
+        <section key={day} aria-label={t(day)} className={SECTION_STACK}>
+          <h3 className={GROUP_LABEL}>{t(day)}</h3>
           <ul className="flex flex-col border-t border-border">
             {threads.map((thread) => {
               const current = thread.id === props.currentThreadId;
@@ -118,7 +120,7 @@ export function ProjectThreads(props: {
                       aria-hidden="true"
                     />
                     <span className="min-w-0 flex-1 truncate text-sm text-foreground">
-                      {thread.title || (plainWords ? "New work" : "New thread")}
+                      {thread.title || (plainWords ? t("New work") : t("New thread"))}
                     </span>
                     {props.folderNames === null ? null : (
                       <span className="max-w-32 shrink-0 truncate text-xs text-muted-foreground">
@@ -132,8 +134,8 @@ export function ProjectThreads(props: {
                       )}
                     >
                       {current
-                        ? "Open now"
-                        : (outcome.word ??
+                        ? t("Open now")
+                        : ((outcome.word === null ? null : t(outcome.word)) ??
                           (plainWords
                             ? formatShortTimestamp(thread.updatedAt, timestampFormat)
                             : formatRelativeTimeLabel(thread.updatedAt)))}

@@ -1,0 +1,290 @@
+export const toolboxZh = {
+  "Strength under load": "载荷强度分析",
+  "Fit and clearance": "配合与间隙检查",
+  "Range of motion": "运动范围检查",
+  "Weight and center of mass": "重量与重心",
+  "Check against the drawing": "核对图纸尺寸",
+  "Brainstorm concepts": "构思设计方案",
+  "Slice and print": "切片与打印",
+  "Check for powder printing": "粉末打印检查",
+  "Check for CNC machining": "CNC 加工检查",
+  "G-code for CNC": "生成 CNC G 代码",
+  "Check as sheet metal": "钣金工艺检查",
+  "Flat pattern DXF": "展开图 DXF",
+  "Check for SendCutSend": "SendCutSend 下单检查",
+  "Check for injection molding": "注塑工艺检查",
+  "Off-the-shelf parts": "采购标准件",
+  "Board checks": "电路板检查",
+  "Review before ordering": "下单前审核",
+  "Fabrication files": "制板文件",
+  "Board STEP": "电路板 STEP",
+  Export: "导出",
+  "Engineering drawing": "工程图",
+  "3D PMI": "三维产品制造信息（PMI）",
+  "Implicit model": "隐式模型",
+  "Parts list": "零件清单",
+  "Assembly instructions": "装配说明",
+  "Exploded view": "爆炸图",
+  "Pictures from every side": "多视角图片",
+  "Motion to play": "运动演示",
+  "Photoreal render": "写实渲染",
+  "Test plan": "测试计划",
+  "Write up the results": "编写结果报告",
+  "Robot files": "机器人描述文件",
+  "MuJoCo model": "MuJoCo 模型",
+  Part: "零件",
+  Assembly: "装配体",
+  "Sheet metal part": "钣金件",
+  "3D PMI (MBD)": "三维产品制造信息（MBD）",
+  Simulation: "仿真分析",
+  "Fit, motion and mass": "配合、运动与质量",
+  "Drawing check": "图纸检查",
+  Concepts: "方案构思",
+  "Manufacturing check": "可制造性检查",
+  "CAM job": "CAM 加工任务",
+  "3D print": "3D 打印",
+  "Cut file": "切割文件",
+  "Circuit board": "电路板",
+  "Export files": "导出文件",
+  "Robot description": "机器人描述",
+  "Product requirements (PRD)": "产品需求文档（PRD）",
+  "Engineering requirements": "工程要求",
+  FMEA: "失效模式与影响分析（FMEA）",
+  "Design review": "设计评审",
+  "Open the Toolbox": "打开工具箱",
+  "Close the Toolbox": "关闭工具箱",
+  Toolbox: "工具箱",
+  "Search tools": "搜索工具",
+  "Toolbox group": "工具分类",
+  Design: "设计",
+  Check: "检查",
+  Make: "制造",
+  Document: "文档",
+  "Loading jobs…": "正在加载工具…",
+  "Couldn't load the jobs.": "工具加载失败。",
+  "Try again": "重试",
+  "The Toolbox works on a part you already have. Press a tile to start what it works on, or import a part.":
+    "请先导入零件，或选择工具新建所需的零件。",
+  "Jobs start in a chat. Open one to use them.": "打开对话后即可使用这些工具。",
+  "No tools match that.": "没有匹配的工具。",
+  "See what each makes": "查看各工具的输出示例",
+  "{count} tool": "{count} 个工具",
+  "{count} tools": "{count} 个工具",
+  Start: "开始",
+  Run: "运行",
+  "Start {name}": "新建{name}",
+  "Run {name}": "运行{name}",
+  "Example result": "输出示例",
+  "Works on": "适用对象",
+  "You give": "所需输入",
+  "You get": "输出结果",
+  Needs: "依赖条件",
+  "Run asks the AI agent:": "运行时将向 AI 发送以下指令",
+  Starred: "已收藏",
+  "Ideas to start from, and parts to buy rather than make.": "构思方案，查找可直接采购的零部件。",
+  "Will it hold, fit, move and be made as it should?":
+    "检查承载强度、装配间隙、运动范围和可制造性。",
+  "The files to print, machine, cut or order it.": "生成打印、机加工、切割或下单所需的文件。",
+  "Drawings, instructions and pictures for whoever builds it.":
+    "为加工和装配人员准备图纸、说明和图片。",
+  "Drawings and sketches": "图纸与草图",
+  "3D printing": "3D 打印",
+  "Machining and molding": "机加工与成型",
+  "Sheet metal and cutting": "钣金与切割",
+  Files: "文件",
+  "Building it": "装配与生产",
+  "Pictures and motion": "图片与动画",
+  Reports: "报告",
+  "Check for FDM printing": "FDM 打印检查",
+  "Check for resin printing": "树脂打印检查",
+  "Check for metal printing": "金属打印检查",
+  "A part": "零件",
+  "Works on a part. Open one to use it.": "请先打开零件。",
+  "Works on a part. This project has none yet: press to start one.":
+    "适用于零件。项目中暂无，点击新建。",
+  "An assembly": "装配体",
+  "Works on an assembly. Open one to use it.": "请先打开装配体。",
+  "Works on an assembly. This project has none yet: press to start one.":
+    "适用于装配体。项目中暂无，点击新建。",
+  "A part or an assembly": "零件或装配体",
+  "Works on a part or an assembly. Open one to use it.": "请先打开零件或装配体。",
+  "Works on a part or an assembly. This project has none yet: press to start one.":
+    "适用于零件或装配体。项目中暂无，点击新建。",
+  "A part, an assembly, or a mesh": "零件、装配体或网格模型",
+  "Works on a part, an assembly, or a mesh. Open one to use it.":
+    "请先打开零件、装配体或网格模型。",
+  "Works on a part, an assembly, or a mesh. This project has none yet: press to start one.":
+    "适用于零件、装配体或网格模型。项目中暂无，点击新建。",
+  "A part, an assembly, an FEA study, or a result": "零件、装配体、有限元分析任务或结果",
+  "Works on a part, an assembly, an FEA study, or a result. Open one to use it.":
+    "请先打开零件、装配体、有限元分析任务或结果。",
+  "Works on a part, an assembly, an FEA study, or a result. This project has none yet: press to start one.":
+    "适用于零件、装配体、有限元分析任务或结果。项目中暂无，点击新建。",
+  "A part, an assembly, or a drawing": "零件、装配体或图纸",
+  "Works on a part, an assembly, or a drawing. Open one to use it.": "请先打开零件、装配体或图纸。",
+  "Works on a part, an assembly, or a drawing. This project has none yet: press to start one.":
+    "适用于零件、装配体或图纸。项目中暂无，点击新建。",
+  "A part, a CAM job, or a CAM plan": "零件、CAM 加工任务或加工方案",
+  "Works on a part, a CAM job, or a CAM plan. Open one to use it.":
+    "请先打开零件、CAM 加工任务或加工方案。",
+  "Works on a part, a CAM job, or a CAM plan. This project has none yet: press to start one.":
+    "适用于零件、CAM 加工任务或加工方案。项目中暂无，点击新建。",
+  "A part or a drawing": "零件或图纸",
+  "Works on a part or a drawing. Open one to use it.": "请先打开零件或图纸。",
+  "Works on a part or a drawing. This project has none yet: press to start one.":
+    "适用于零件或图纸。项目中暂无，点击新建。",
+  "A board or a schematic": "电路板或原理图",
+  "Works on a board or a schematic. Open one to use it.": "请先打开电路板或原理图。",
+  "Works on a board or a schematic. This project has none yet: press to start one.":
+    "适用于电路板或原理图。项目中暂无，点击新建。",
+  "A board": "电路板",
+  "Works on a board. Open one to use it.": "请先打开电路板。",
+  "Works on a board. This project has none yet: press to start one.":
+    "适用于电路板。项目中暂无，点击新建。",
+  "Any file": "任意文件",
+  "Works on any file. Open one to use it.": "请先打开任意文件。",
+  "A study with the stress plot, the peak stress, the safety factor and a pass or fail.":
+    "输出应力云图、峰值应力、安全系数和是否通过的结论。",
+  "A report of any collision, where the parts touch and the tightest gaps.":
+    "列出干涉、接触位置和最小间隙。",
+  "A report of the closest gap and any collision at each step of its travel.":
+    "逐步检查运动过程的最小间隙和碰撞。",
+  "The weight, volume and center of mass in the project's material, and what weighs most.":
+    "按项目材料计算重量、体积和重心，找出最重的部分。",
+  "Each dimension on the drawing beside what the model measures, and every number that disagrees.":
+    "对比图纸与模型实测尺寸，列出差异。",
+  "Four concepts as real parts, each with its picture and weight, to open or grow more from.":
+    "生成四个可继续修改的零件方案，附图片和重量。",
+  "G-code from OrcaSlicer checked against your printer, or the print opened on your Bambu.":
+    "核对 OrcaSlicer 生成的 G 代码和打印机参数，或在拓竹设备上打开任务。",
+  "Findings for SLS or MJF printing, each passing, to fix or to check, with the fix.":
+    "列出 SLS 或 MJF 打印检查结果、待确认项和修改建议。",
+  "Findings for CNC machining, each passing, to fix or to check, with the fix.":
+    "列出 CNC 加工检查结果、待确认项和修改建议。",
+  "G-code for each setup, and its toolpaths to look over before cutting.":
+    "为每次装夹生成 G 代码和可在加工前检查的刀路。",
+  "Findings for sheet metal, each passing, to fix or to check, with the fix.":
+    "列出钣金检查结果、待确认项和修改建议。",
+  "A DXF ready to cut: the outline and holes, and any bend lines on a layer of their own.":
+    "输出包含轮廓和孔的切割 DXF，折弯线单独分层。",
+  "A preflight against SendCutSend's rules, bends included. Nothing is uploaded or ordered.":
+    "按 SendCutSend 规则检查轮廓和折弯，不上传文件或下单。",
+  "Findings for injection molding, each passing, to fix or to check, with the fix.":
+    "列出注塑检查结果、待确认项和修改建议。",
+  "Each part with where to buy it, and its STEP file where the maker offers one.":
+    "给出每个零件的采购渠道，厂商提供 STEP 时一并附上。",
+  "KiCad's rule checks, each finding with where it is on the board or schematic and the fix.":
+    "列出 KiCad 规则检查结果、问题位置和修改建议。",
+  "A review against the fab's limits, decoupling, track widths for current and the parts list.":
+    "审核板厂限制、去耦、载流线宽和物料清单。",
+  "Gerbers, drill files, the parts list and placement files, ready to upload to a fab.":
+    "输出 Gerber、钻孔文件、物料清单和贴片坐标。",
+  "The board with its parts as a STEP file, to design its enclosure around.":
+    "导出带元件的电路板 STEP，便于设计外壳。",
+  "STEP, STL and 3MF files, saved beside the part.": "在零件所在目录保存 STEP、STL 和 3MF 文件。",
+  "A PDF sheet of views with measured dimensions, hole callouts, notes and a title block.":
+    "生成带尺寸、孔标注、注释和标题栏的 PDF 图纸。",
+  "Datums, tolerances and notes on the model itself (model-based definition), exported as AP242 STEP.":
+    "在模型上标注基准、公差和说明，导出 AP242 STEP 文件。",
+  "A signed-distance model with adjustable parameters.": "生成可调参数的有符号距离模型。",
+  "A table in docs/ of each part: how many, its material, and how it is made or bought.":
+    "在 docs/ 目录列出各零件的数量、材料和制造或采购方式。",
+  "A PDF a technician builds from: one action per step, each with a figure of the assembly.":
+    "生成分步装配 PDF，每步配一张装配图。",
+  "Exploded-view PNGs that show how its parts go together.": "输出展示零件装配关系的 PNG 爆炸图。",
+  "Four PNGs, from the front, side, top and an angle, for a presentation.":
+    "生成正面、侧面、顶面和斜视角四张 PNG 图片。",
+  "A motion of the assembly through its range of travel, which the viewer's Motion plays.":
+    "在查看器中播放装配体的完整运动过程。",
+  "A photoreal still or turntable from Blender, a quick draft first, then the final.":
+    "用 Blender 制作写实静帧或转台动画，先看草稿再出成品。",
+  "A plan in docs/: what to test, how, and the pass criteria.":
+    "在 docs/ 目录记录测试项、方法和通过条件。",
+  "A report in docs/: the results with units, pictures, the verdict and what to do next.":
+    "在 docs/ 目录输出带单位的结果、图片、结论和后续建议。",
+  "A validated URDF with its links, joints, limits and meshes, and a MoveIt SRDF if you want.":
+    "生成经过验证的 URDF，包含连杆、关节、限位和网格，可选 MoveIt SRDF。",
+  "An MJCF for MuJoCo with collision shapes, joint dynamics and actuators, checked for model health.":
+    "生成并检查 MJCF，包含碰撞几何、关节动力学和执行器。",
+  "Findings for FDM printing, each passing, to fix or to check, with the fix.":
+    "列出FDM 打印检查结果、待确认项和修改建议。",
+  "Findings for resin printing, each passing, to fix or to check, with the fix.":
+    "列出树脂打印检查结果、待确认项和修改建议。",
+  "Findings for metal printing, each passing, to fix or to check, with the fix.":
+    "列出金属打印检查结果、待确认项和修改建议。",
+  "Needs OrcaSlicer installed.": "需要安装 OrcaSlicer。",
+  "Downloads Blender on first use, about 330 MB on a Mac and 420 MB on Windows.":
+    "首次使用需下载 Blender，Mac 约 330 MB，Windows 约 420 MB。",
+  "Downloads MuJoCo on first use, about 20 MB.": "首次使用需下载 MuJoCo，约 20 MB。",
+  "Downloads its board tools on first use, about 100 MB.": "首次使用需下载电路板工具，约 100 MB。",
+  "My skills": "我的技能",
+  "Your tools": "常用工具",
+  "Search the Toolbox": "搜索工具箱",
+  "Nothing in the Toolbox matches that.": "工具箱中没有匹配项。",
+  "Star a tool to keep it here and at the top of its Toolbox tab.":
+    "收藏工具后，它会出现在这里和对应分类的顶部。",
+  "Turned off": "已停用",
+  "Needs the {name} skill": "需要“{name}”技能",
+  "{name} skills": "{name} 的技能",
+  Shelves: "分类导航",
+  "Add a skill": "添加技能",
+  "Teach the agent a job of your own.": "教 AI 完成一项自定义任务。",
+  "A skill teaches the agent one job. It uses a skill when what you ask matches what the skill is for.":
+    "每项技能描述一种任务。当你的要求与技能用途匹配时，AI 就会使用它。",
+  Name: "名称",
+  "What it is for": "用途",
+  Cancel: "取消",
+  "Add skill": "添加技能",
+  "It asks you first": "开始前需确认",
+  "Made by": "使用技能",
+  "Find it in": "所在位置",
+  "Try asking": "试着提问",
+  Makes: "可生成",
+  "Make one": "新建",
+  "See the example": "查看示例",
+  Instructions: "操作说明",
+  "Files in this skill": "技能文件",
+  Save: "保存",
+  Remove: "移除",
+  Edit: "编辑",
+  "Edit a copy": "编辑副本",
+  "Settings › Plugins": "设置 › 插件",
+  "The skills the agent works from: text-to-cad's and your own. Open one to read it and see what it makes.":
+    "在这里查看 text-to-cad 内置技能和自定义技能的用途与输出示例。",
+  "Engineering Drawing": "工程图",
+  Implicits: "隐式建模",
+  "3D Printing": "3D 打印",
+  Render: "渲染",
+  "Robot simulation": "机器人仿真",
+  "Work Instructions": "作业指导书",
+  "Generate CAD artifacts": "生成 CAD 模型和文件",
+  "3-axis milling and drilling toolpaths": "生成三轴铣削与钻孔刀路",
+  "Dimensioned PDF of a CAD part": "生成带尺寸标注的零件 PDF 图纸",
+  "Linear static stress studies": "线性静力应力分析",
+  "Implicit (signed-distance) models": "有符号距离隐式模型",
+  "Edit and check KiCad circuit boards": "编辑并检查 KiCad 电路板",
+  "Slice and print on Bambu Lab printers": "切片并在拓竹打印机上打印",
+  "Photoreal stills and films with Blender": "用 Blender 制作写实图片和视频",
+  "URDF, SRDF and MuJoCo robot descriptions": "生成 URDF、SRDF 和 MuJoCo 机器人描述",
+  "Review DXF/STEP against specs": "按规范核查 DXF 和 STEP",
+  "Step-by-step assembly PDF": "生成分步装配 PDF",
+  "With the CAD skill": "使用CAD技能",
+  "With the CAM skill": "使用CAM技能",
+  "With the Engineering Drawing skill": "使用工程图技能",
+  "With the Simulation skill": "使用仿真分析技能",
+  "With the Implicits skill": "使用隐式建模技能",
+  "With the PCB skill": "使用PCB技能",
+  "With the 3D Printing skill": "使用3D 打印技能",
+  "With the Render skill": "使用渲染技能",
+  "With the Robot simulation skill": "使用机器人仿真技能",
+  "With the SendCutSend skill": "使用SendCutSend技能",
+  "With the Work Instructions skill": "使用作业指导书技能",
+  "The {name} plugin is turned off.": "插件“{name}”已停用。",
+  "{name} in the Toolbox": "在工具箱中查看{name}",
+  "Needs the {name} skill, from the {plugin} plugin, which is {status}.":
+    "需要使用“{plugin}”插件的“{name}”技能，该插件{status}。",
+  "turned off": "已停用",
+  "not installed": "未安装",
+  "This skill comes with {name} and updates with it. A copy is yours to change; jobs in the Toolbox keep using this one.":
+    "该技能随“{name}”插件更新。你可以编辑副本，工具箱仍使用原技能。",
+} as const;

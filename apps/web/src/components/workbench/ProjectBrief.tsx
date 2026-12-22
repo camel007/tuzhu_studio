@@ -1,3 +1,4 @@
+import { useStudioText } from "./i18n/useStudioText";
 import {
   AuthOrchestrationOperateScope,
   DRAFTING_STANDARDS,
@@ -115,6 +116,7 @@ export function ProjectSetup(props: {
   /** The thread's workspace changes: the agent may have changed the setup. */
   readonly workspaceMutationId: string | null;
 }) {
+  const t = useStudioText();
   const studio = useStudioProjectAt(props.environmentId, props.cwd);
   const stored = studio?.project.brief ?? null;
   const { refresh } = useStudioProjectsList(props.environmentId);
@@ -165,12 +167,12 @@ export function ProjectSetup(props: {
     <div className="pointer-events-auto mt-4 text-left">
       <div
         role="group"
-        aria-label="Project setup"
+        aria-label={t("Project setup")}
         className="flex flex-wrap items-center gap-x-6 gap-y-2 border-y border-border px-3 py-2"
       >
-        <Property label="Units">
+        <Property label={t("Units")}>
           <ToggleGroup
-            aria-label="Units"
+            aria-label={t("Units")}
             value={[brief.units]}
             disabled={!canWrite}
             onValueChange={(next) => {
@@ -183,16 +185,16 @@ export function ProjectSetup(props: {
             <Toggle value="in">in</Toggle>
           </ToggleGroup>
         </Property>
-        <Property label="Material">
+        <Property label={t("Material")}>
           <MaterialPicker
             value={brief.material.trim()}
             onChange={(material) => {
               if (material !== brief.material.trim()) update("material", material);
             }}
             trigger={
-              <Button variant="ghost" size="sm" disabled={!canWrite} aria-label="Material">
+              <Button variant="ghost" size="sm" disabled={!canWrite} aria-label={t("Material")}>
                 {brief.material.trim() === "" ? (
-                  <span className="text-muted-foreground">Choose</span>
+                  <span className="text-muted-foreground">{t("Choose")}</span>
                 ) : (
                   brief.material.trim()
                 )}
@@ -201,7 +203,7 @@ export function ProjectSetup(props: {
             }
           />
         </Property>
-        <Property label="Process">
+        <Property label={t("Process")}>
           <Select
             value={brief.process}
             disabled={!canWrite}
@@ -210,10 +212,12 @@ export function ProjectSetup(props: {
               if (process && process !== brief.process) update("process", process);
             }}
           >
-            <SelectTrigger size="sm" aria-label="Process">
+            <SelectTrigger size="sm" aria-label={t("Process")}>
               <SelectValue>
                 {brief.process === EMPTY_BRIEF.process ? (
-                  <span className="text-muted-foreground">Choose</span>
+                  <span className="text-muted-foreground">{t("Choose")}</span>
+                ) : PROCESSES.some((entry) => entry === brief.process) ? (
+                  t(brief.process)
                 ) : (
                   brief.process
                 )}
@@ -222,13 +226,13 @@ export function ProjectSetup(props: {
             <SelectPopup alignItemWithTrigger={false} sideOffset={6}>
               {PROCESSES.map((process) => (
                 <SelectItem key={process} hideIndicator value={process}>
-                  {process}
+                  {t(process)}
                 </SelectItem>
               ))}
             </SelectPopup>
           </Select>
         </Property>
-        <Property label="Standard">
+        <Property label={t("Standard")}>
           <Select
             value={brief.standard ?? "ISO"}
             disabled={!canWrite}
@@ -237,7 +241,7 @@ export function ProjectSetup(props: {
                 update("standard", value);
             }}
           >
-            <SelectTrigger size="sm" aria-label="Drafting standard">
+            <SelectTrigger size="sm" aria-label={t("Drafting standard")}>
               <SelectValue>{STANDARD_LABELS[brief.standard ?? "ISO"]}</SelectValue>
             </SelectTrigger>
             <SelectPopup alignItemWithTrigger={false} sideOffset={6}>
@@ -249,11 +253,11 @@ export function ProjectSetup(props: {
             </SelectPopup>
           </Select>
         </Property>
-        <Property label="General tolerance">
+        <Property label={t("General tolerance")}>
           <DraftInput
             size="sm"
             className="w-28"
-            aria-label="General tolerance"
+            aria-label={t("General tolerance")}
             spellCheck={false}
             disabled={!canWrite}
             value={brief.generalTolerance ?? ""}
@@ -264,12 +268,12 @@ export function ProjectSetup(props: {
             }}
           />
         </Property>
-        <Property label="Quantity">
+        <Property label={t("Quantity")}>
           <Input
             size="sm"
             className="w-16"
             inputMode="numeric"
-            aria-label="Quantity"
+            aria-label={t("Quantity")}
             placeholder="1"
             disabled={!canWrite}
             value={quantity ?? brief.quantity}
@@ -291,7 +295,7 @@ export function ProjectSetup(props: {
             }}
           >
             <FileTextIcon />
-            {described ? "Brief" : "Write the brief"}
+            {described ? t("Brief") : t("Write the brief")}
           </Button>
         </div>
       </div>
@@ -319,6 +323,7 @@ function BriefSheet(props: {
   readonly composerRef: ComposerHandleRef;
   readonly onSaved: (brief: Brief) => void;
 }) {
+  const t = useStudioText();
   const id = useId();
   const [draft, setDraft] = useState<Brief>(props.initial);
   const [saving, setSaving] = useState(false);
@@ -337,8 +342,8 @@ function BriefSheet(props: {
     props.onOpenChange(false);
     toastManager.add({
       type: "success",
-      title: "Brief saved",
-      description: "Every agent in the project reads it before it starts.",
+      title: t("Brief saved"),
+      description: t("Every agent in the project reads it before it starts."),
     });
   };
 
@@ -353,51 +358,52 @@ function BriefSheet(props: {
     <Dialog open={props.open} onOpenChange={props.onOpenChange}>
       <DialogPopup className="max-w-2xl">
         <DialogHeader>
-          <DialogTitle>Brief</DialogTitle>
+          <DialogTitle>{t("Brief")}</DialogTitle>
           <DialogDescription>
-            What the project is for and what it must meet. Every agent working in the project reads
-            it first, with the units, material and process above.
+            {t(
+              "What the project is for and what it must meet. Every agent working in the project reads it first, with the units, material and process above.",
+            )}
           </DialogDescription>
         </DialogHeader>
         <DialogPanel>
           <div className="border-t border-border">
-            <SpecRow label="What it is" htmlFor={`${id}-purpose`}>
+            <SpecRow label={t("What it is")} htmlFor={`${id}-purpose`}>
               <Textarea
                 id={`${id}-purpose`}
                 size="sm"
                 value={draft.purpose}
                 onChange={(event) => set("purpose", event.target.value)}
-                placeholder="What is it, and what must it do?"
+                placeholder={t("What is it, and what must it do?")}
               />
             </SpecRow>
-            <SpecRow label="Requirements" htmlFor={`${id}-requirements`}>
+            <SpecRow label={t("Requirements")} htmlFor={`${id}-requirements`}>
               <Textarea
                 id={`${id}-requirements`}
                 size="sm"
                 value={draft.requirements}
                 onChange={(event) => set("requirements", event.target.value)}
-                placeholder="Loads, environment, fits, standards it must meet"
+                placeholder={t("Loads, environment, fits, standards it must meet")}
               />
             </SpecRow>
-            <SpecRow label="Links" htmlFor={`${id}-links`}>
+            <SpecRow label={t("Links")} htmlFor={`${id}-links`}>
               <Textarea
                 id={`${id}-links`}
                 size="sm"
                 value={draft.links}
                 onChange={(event) => set("links", event.target.value)}
-                placeholder="Datasheets, suppliers, inspiration: one per line"
+                placeholder={t("Datasheets, suppliers, inspiration: one per line")}
               />
             </SpecRow>
-            <SpecRow label="Notes" htmlFor={`${id}-notes`}>
+            <SpecRow label={t("Notes")} htmlFor={`${id}-notes`}>
               <Textarea
                 id={`${id}-notes`}
                 size="sm"
                 value={draft.notes}
                 onChange={(event) => set("notes", event.target.value)}
-                placeholder="Anything else the agent should know"
+                placeholder={t("Anything else the agent should know")}
               />
             </SpecRow>
-            <SpecRow label="References">
+            <SpecRow label={t("References")}>
               <div
                 className="flex min-h-16 flex-col items-start justify-center gap-2 rounded-lg border border-dashed border-border p-3 text-xs text-muted-foreground"
                 onDragOver={(event) => event.preventDefault()}
@@ -407,17 +413,20 @@ function BriefSheet(props: {
                 }}
               >
                 <span>
-                  Drop sketches, photos, datasheets or mating parts. They go in the project's
-                  References.
+                  {t(
+                    "Drop sketches, photos, datasheets or mating parts. They go in the project's References.",
+                  )}
                 </span>
                 <div className="flex items-center gap-2">
                   <Button variant="outline" size="sm" onClick={() => fileInput.current?.click()}>
                     <PaperclipIcon />
-                    Choose files
+                    {t("Choose files")}
                   </Button>
                   {attached === 0 ? null : (
                     <span role="status" className="text-foreground">
-                      {attached === 1 ? "1 file" : `${attached} files`} added
+                      {attached === 1
+                        ? t("1 file added")
+                        : t("{count} files added", { count: attached })}
                     </span>
                   )}
                 </div>
@@ -437,10 +446,10 @@ function BriefSheet(props: {
         </DialogPanel>
         <DialogFooter>
           <Button variant="outline" size="sm" onClick={() => props.onOpenChange(false)}>
-            Cancel
+            {t("Cancel")}
           </Button>
           <Button size="sm" onClick={() => void save()} disabled={!canWrite || saving}>
-            {saving ? "Saving..." : "Save brief"}
+            {saving ? t("Saving...") : t("Save brief")}
           </Button>
         </DialogFooter>
       </DialogPopup>

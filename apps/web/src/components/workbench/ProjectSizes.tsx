@@ -1,3 +1,4 @@
+import { useStudioText } from "./i18n/useStudioText";
 import type { EnvironmentId, ScopedThreadRef } from "@t3tools/contracts";
 import { studioFolderName } from "@t3tools/shared/studioProjects";
 import { RulerIcon } from "lucide-react";
@@ -46,6 +47,7 @@ export function ProjectSizes(props: {
   readonly folded: boolean;
   readonly onFold: () => void;
 }) {
+  const t = useStudioText();
   const post = useCadService(props.threadRef);
   const [reads, setReads] = useState(0);
   const read = useProjectSizes({
@@ -102,7 +104,7 @@ export function ProjectSizes(props: {
     if ("error" in result) {
       toastManager.add({
         type: "error",
-        title: `Couldn't change ${size.name}`,
+        title: t("Couldn't change {name}", { name: size.name }),
         description: plainSizesError(result.error),
       });
       return false;
@@ -110,17 +112,19 @@ export function ProjectSizes(props: {
     tell(sizeChangedNote({ name: size.name, file: group.file, from: size.text, to: text }));
     toastManager.add({
       type: "success",
-      title: `${size.name} is ${text}`,
+      title: t("{name} is {value}", { name: size.name, value: text }),
       ...(result.parts.length === 0
         ? {}
-        : { description: `Rebuilding ${result.parts.map(humanName).join(", ")}` }),
+        : {
+            description: t("Rebuilding {parts}", { parts: result.parts.map(humanName).join(", ") }),
+          }),
     });
     setReads((value) => value + 1);
     return true;
   };
 
   const add = async (name: string, text: string, note: string): Promise<string | null> => {
-    if (post === null || home === null) return "Studio's CAD service is not running.";
+    if (post === null || home === null) return t("Studio's CAD service is not running.");
     const result = await addSharedSize(post, { folder: home.folder, name, text, note });
     if ("error" in result) return plainSizesError(result.error);
     tell(sharedAddedNote({ name, file: result.file, text }));
@@ -132,7 +136,7 @@ export function ProjectSizes(props: {
 
   return (
     <OverviewModule
-      title="Shared sizes"
+      title={t("Shared sizes")}
       icon={RulerIcon}
       {...(count > 0 ? { count } : {})}
       wide
@@ -140,11 +144,11 @@ export function ProjectSizes(props: {
       onFold={props.onFold}
       {...(home === null || adding
         ? {}
-        : { action: <HeadingLink label="Add shared size" onClick={() => setAdding(true)} /> })}
+        : { action: <HeadingLink label={t("Add shared size")} onClick={() => setAdding(true)} /> })}
     >
       <div className={SECTION_STACK}>
         {read === null ? (
-          <p className="text-xs text-muted-foreground">Reading the sizes</p>
+          <p className="text-xs text-muted-foreground">{t("Reading the sizes")}</p>
         ) : home === null ? (
           // No folder could be read: the first one's reason.
           <p className="text-xs text-muted-foreground">
@@ -152,8 +156,10 @@ export function ProjectSizes(props: {
           </p>
         ) : shown.length === 0 ? (
           <p className="max-w-prose text-sm text-muted-foreground">
-            No shared sizes yet. Sizes several parts share go in {home.sizes.sharedFile}; a part's
-            own sizes are at its Equations, a press on Sizes under it.
+            {t(
+              "No shared sizes yet. Sizes several parts share go in {file}; a part's own sizes are at its Equations, a press on Sizes under it.",
+              { file: home.sizes.sharedFile },
+            )}
           </p>
         ) : (
           shown.map((entry) => (
@@ -182,7 +188,10 @@ export function ProjectSizes(props: {
         {added !== null && props.composerRef !== null ? (
           <div className="flex flex-wrap items-center gap-2 text-sm text-foreground">
             <span>
-              {added.name} is in {added.file}. No part uses it yet.
+              {t("{name} is in {file}. No part uses it yet.", {
+                name: added.name,
+                file: added.file,
+              })}
             </span>
             <Button
               size="sm"
@@ -193,7 +202,7 @@ export function ProjectSizes(props: {
                 setAdded(null);
               }}
             >
-              Use it in parts
+              {t("Use it in parts")}
             </Button>
           </div>
         ) : null}
@@ -207,12 +216,13 @@ function SizeTable(props: {
   readonly group: SizeGroup;
   readonly onChange: (group: SizeGroup, size: NamedSize, text: string) => Promise<boolean>;
 }) {
+  const t = useStudioText();
   const { group } = props;
   const title =
     group.kind === "shared"
       ? group.name === "sizes"
-        ? "Shared"
-        : `Shared in ${group.file}`
+        ? t("Shared")
+        : t("Shared in {file}", { file: group.file })
       : humanName(group.name);
   return (
     <section aria-label={title} className={SECTION_STACK}>
@@ -221,8 +231,8 @@ function SizeTable(props: {
         {group.kind === "shared" ? (
           <span className="truncate text-xs text-muted-foreground">
             {group.usedBy.length === 0
-              ? "No part uses these yet"
-              : `Used by ${group.usedBy.map(humanName).join(", ")}`}
+              ? t("No part uses these yet")
+              : t("Used by {parts}", { parts: group.usedBy.map(humanName).join(", ") })}
           </span>
         ) : null}
       </div>
@@ -241,6 +251,7 @@ function SizeRow(props: {
   readonly size: NamedSize;
   readonly onChange: (group: SizeGroup, size: NamedSize, text: string) => Promise<boolean>;
 }) {
+  const t = useStudioText();
   const { group, size } = props;
   const [editing, setEditing] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -252,8 +263,8 @@ function SizeRow(props: {
     if (!SIZE_NUMBER.test(typed)) {
       toastManager.add({
         type: "error",
-        title: `Couldn't change ${size.name}`,
-        description: `${size.name} is a number here, like 12.5.`,
+        title: t("Couldn't change {name}", { name: size.name }),
+        description: t("{name} is a number here, like 12.5.", { name: size.name }),
       });
       return;
     }
@@ -271,7 +282,7 @@ function SizeRow(props: {
           autoFocus
           disabled={saving}
           defaultValue={size.text}
-          aria-label={`${size.name}, Enter to change`}
+          aria-label={t("{name}, Enter to change", { name: size.name })}
           onFocus={(event) => event.currentTarget.select()}
           onBlur={() => {
             if (!saving) setEditing(false);
@@ -285,7 +296,7 @@ function SizeRow(props: {
         <button
           type="button"
           onClick={() => setEditing(true)}
-          aria-label={`Change ${size.name}, now ${size.text}`}
+          aria-label={t("Change {name}, now {value}", { name: size.name, value: size.text })}
           className="-mx-1.5 w-fit max-w-full truncate rounded-md px-1.5 py-0.5 text-start text-foreground tabular-nums outline-none hover:bg-accent/50 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
         >
           {size.text}
@@ -307,6 +318,7 @@ function AddShared(props: {
   readonly onAdd: (name: string, text: string, note: string) => Promise<string | null>;
   readonly onCancel: () => void;
 }) {
+  const t = useStudioText();
   const [name, setName] = useState("");
   const [text, setText] = useState("");
   const [note, setNote] = useState("");
@@ -316,11 +328,11 @@ function AddShared(props: {
     const named = asSizeName(name);
     const typed = text.trim();
     if (!SIZE_NAME.test(named)) {
-      setProblem("Give it a name of letters, digits and spaces, starting with a letter.");
+      setProblem(t("Give it a name of letters, digits and spaces, starting with a letter."));
       return;
     }
     if (!SIZE_NUMBER.test(typed)) {
-      setProblem("Its value is a number, like 2.5.");
+      setProblem(t("Its value is a number, like 2.5."));
       return;
     }
     setSaving(true);
@@ -329,7 +341,7 @@ function AddShared(props: {
   };
   return (
     <form
-      aria-label="Add shared size"
+      aria-label={t("Add shared size")}
       className="flex flex-col gap-2 rounded-lg border border-border p-3"
       onSubmit={(event) => {
         event.preventDefault();
@@ -342,36 +354,39 @@ function AddShared(props: {
           autoFocus
           value={name}
           onChange={(event) => setName(event.target.value)}
-          placeholder="Wall thickness"
-          aria-label="Name"
+          placeholder={t("Wall thickness")}
+          aria-label={t("Name")}
         />
         <Input
           size="sm"
           value={text}
           onChange={(event) => setText(event.target.value)}
           placeholder="2"
-          aria-label="Value"
+          aria-label={t("Value")}
         />
         <Input
           size="sm"
           value={note}
           onChange={(event) => setNote(event.target.value)}
-          placeholder="What it's for, like every outer wall"
-          aria-label="What it's for"
+          placeholder={t("What it's for, like every outer wall")}
+          aria-label={t("What it's for")}
         />
       </div>
       <div className="flex flex-wrap items-center gap-2">
         <Button type="submit" size="sm" disabled={saving}>
-          Add
+          {t("Add")}
         </Button>
         <Button type="button" size="sm" variant="ghost" onClick={props.onCancel}>
-          Cancel
+          {t("Cancel")}
         </Button>
         <span className="text-xs text-muted-foreground">
           {problem ??
             (props.where === null
-              ? `It goes in ${props.sharedFile}, and parts use it by name.`
-              : `It goes in ${props.sharedFile} in ${props.where}, and its parts use it by name.`)}
+              ? t("It goes in {file}, and parts use it by name.", { file: props.sharedFile })
+              : t("It goes in {file} in {where}, and its parts use it by name.", {
+                  file: props.sharedFile,
+                  where: props.where,
+                }))}
         </span>
       </div>
     </form>

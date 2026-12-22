@@ -1,3 +1,4 @@
+import { useStudioText } from "./i18n/useStudioText";
 import { useAtomValue } from "@effect/atom-react";
 import type { EnvironmentId } from "@t3tools/contracts";
 import { resolvePastedPath } from "@t3tools/shared/path";
@@ -37,6 +38,7 @@ export function ProjectLocationInput(props: {
   readonly placeholder?: string;
   readonly onChange: (folder: string) => void;
 }) {
+  const t = useStudioText();
   const pickFolder = readStudioImport()?.pickFolder;
   return (
     <div className="flex min-w-0 items-center gap-2">
@@ -51,16 +53,16 @@ export function ProjectLocationInput(props: {
         normalizeDraft={resolvePastedPath}
         {...(props.placeholder === undefined ? {} : { placeholder: props.placeholder })}
         spellCheck={false}
-        aria-label="Location"
+        aria-label={t("Location")}
       />
       {pickFolder === undefined ? null : (
         <Button
           variant="outline"
           size="icon-sm"
-          aria-label="Choose a folder"
-          title="Choose a folder"
+          aria-label={t("Choose a folder")}
+          title={t("Choose a folder")}
           onClick={() =>
-            void pickFolder("Save new projects in", "Choose").then((picked) => {
+            void pickFolder(t("Save new projects in"), t("Choose")).then((picked) => {
               if (picked !== null) props.onChange(picked);
             })
           }

@@ -1,10 +1,10 @@
+import type { StudioText } from "./i18n/useStudioText";
 import { APP_BASE_NAME } from "../../branding";
 import type { SettingsSearchItem, SettingsSearchItemId } from "../settings/settingsSearch";
 import {
   ADVANCED_SETTINGS_SECTIONS,
   CODE_SETTINGS_SECTIONS,
   settingsSectionLabel,
-  STUDIO_INTERFACE_AVAILABLE,
 } from "./studioInterface";
 import { t3SettingsRowHidden, t3SettingsSectionHidden } from "./hiddenT3Features";
 
@@ -87,7 +87,7 @@ const ENGINEERING_SETTINGS_COPY: ReadonlyMap<string, SettingCopy> = new Map<
     "continue-threads-after-server-update",
     {
       title: "Continue chats after restarts",
-      description: `Pick up chats that were working when ${APP_BASE_NAME} updated, crashed or restarted.`,
+      description: "Pick up chats that were working when {app} updated, crashed or restarted.",
     },
   ],
   [
@@ -157,13 +157,9 @@ export function engineeringRestoreLabel(label: string, engineering: boolean): st
   return (engineering && ENGINEERING_RESTORE_LABELS.get(label)) || label;
 }
 
-// Studio ships English only, so it offers no language to pick.
-const STUDIO_HIDDEN_ROWS: ReadonlySet<string> = new Set<SettingsSearchItemId>(["language"]);
-
 /** Whether `SettingsRow` and settings search leave a row out in this interface. */
 export function settingsRowHidden(id: string | undefined, engineering: boolean): boolean {
   if (id === undefined) return false;
-  if (STUDIO_INTERFACE_AVAILABLE && STUDIO_HIDDEN_ROWS.has(id)) return true;
   if (t3SettingsRowHidden(id)) return true;
   return engineering && CODE_SETTINGS_ROWS.has(id);
 }
@@ -172,8 +168,16 @@ export function settingsRowHidden(id: string | undefined, engineering: boolean):
 export function engineeringSettingCopy(
   id: string | undefined,
   engineering: boolean,
+  t: StudioText = (source) => source.replace("{app}", () => APP_BASE_NAME),
 ): SettingCopy | null {
-  return (engineering && id !== undefined && ENGINEERING_SETTINGS_COPY.get(id)) || null;
+  const copy = engineering && id !== undefined && ENGINEERING_SETTINGS_COPY.get(id);
+  if (!copy) return null;
+  return {
+    ...(copy.title !== undefined ? { title: t(copy.title) } : {}),
+    ...(copy.description !== undefined
+      ? { description: t(copy.description, { app: APP_BASE_NAME }) }
+      : {}),
+  };
 }
 
 /** Settings search in the engineering interface: only what it shows, by the names it shows. */

@@ -1,3 +1,4 @@
+import { useStudioText } from "./i18n/useStudioText";
 import type { EnvironmentId, InstalledPlugin } from "@t3tools/contracts";
 import { useEnvironmentSettings } from "~/hooks/useSettings";
 import { serializeComposerFileLink } from "@t3tools/shared/composerTrigger";
@@ -117,6 +118,7 @@ function TemplatePreview(props: {
   /** The example opened: New steps aside for it. */
   readonly onExampleOpened: () => void;
 }) {
+  const t = useStudioText();
   const { template, needs } = props;
   const entry =
     template.file === undefined
@@ -151,10 +153,10 @@ function TemplatePreview(props: {
         )}
         {template.outline === undefined ? null : (
           <div className="flex flex-col gap-1.5">
-            <h3 className={MODULE_HEADING}>What it covers</h3>
+            <h3 className={MODULE_HEADING}>{t("What it covers")}</h3>
             <ol className="flex list-decimal flex-col gap-0.5 ps-4 text-xs text-foreground marker:text-muted-foreground">
               {template.outline.map((section) => (
-                <li key={section}>{section}</li>
+                <li key={section}>{template.file === undefined ? t(section) : section}</li>
               ))}
             </ol>
           </div>
@@ -174,6 +176,7 @@ function TemplatePreview(props: {
 
 /** The Toolbox, open on what New makes; its Make one comes back to this page's New. */
 function BrowseLibrary(props: { readonly onBrowse: () => void }) {
+  const t = useStudioText();
   const here = useLocation({ select: (location) => location.href });
   return (
     <div className="flex flex-col sm:me-auto">
@@ -183,7 +186,7 @@ function BrowseLibrary(props: { readonly onBrowse: () => void }) {
         render={<Link {...libraryHref({ group: "Design", from: here })} />}
         onClick={props.onBrowse}
       >
-        Browse the Toolbox
+        {t("Browse the Toolbox")}
       </Button>
     </div>
   );
@@ -219,6 +222,7 @@ export function NewDialog(props: {
   /** Create on Part: the part made, as New part makes it; the dialog waits while it runs. */
   readonly onNewPart: (part: NewPart) => Promise<unknown>;
 }) {
+  const t = useStudioText();
   const id = useId();
   const plugins = useEnvironmentQuery(
     pluginEnvironment.list({ environmentId: props.environmentId, input: {} }),
@@ -282,9 +286,14 @@ export function NewDialog(props: {
         entry === "Documents" ||
         offers.some((offer) => offer.availability.on && offer.template.discipline === entry),
     )
-    .map((entry) => STARTS[entry]);
+    .map((entry) => t(STARTS[entry]));
   const startLine =
-    starts.length < 2 ? starts.join("") : `${starts.slice(0, -1).join(", ")} or ${starts.at(-1)}`;
+    starts.length < 2
+      ? starts.join("")
+      : t("{first} or {last}", {
+          first: starts.slice(0, -1).join(t(", ")),
+          last: starts.at(-1) ?? "",
+        });
   // The skill the selected template needs before it can be made; null when it can be.
   const chosen = offers.find((offer) => offer.template.id === selected?.id);
   const needs = chosen === undefined || chosen.availability.on ? null : chosen.availability;
@@ -339,18 +348,20 @@ export function NewDialog(props: {
     <Dialog open={props.open} onOpenChange={props.onOpenChange}>
       <DialogPopup className="max-w-4xl">
         <DialogHeader>
-          <DialogTitle>New</DialogTitle>
+          <DialogTitle>{t("New")}</DialogTitle>
           <DialogDescription>
             {starts.length === 0
               ? ""
-              : `Start ${startLine}${props.newProject ? " in a new project" : ""}. `}
-            {isPart ? "Create opens it with the CAD tools." : "Create hands it to the agent."} To
-            work on a part you already have, use the Toolbox.
+              : t(props.newProject ? "Start {list} in a new project. " : "Start {list}. ", {
+                  list: startLine,
+                })}
+            {isPart ? t("Create opens it with the CAD tools.") : t("Create hands it to the agent.")}{" "}
+            {t("To work on a part you already have, use the Toolbox.")}
           </DialogDescription>
         </DialogHeader>
         <DialogPanel>
           <div className="grid gap-4 border-t border-border pt-3 md:grid-cols-[8rem_minmax(0,1fr)_18rem]">
-            <nav aria-label="Disciplines" className="flex gap-1 overflow-x-auto md:flex-col">
+            <nav aria-label={t("Disciplines")} className="flex gap-1 overflow-x-auto md:flex-col">
               {offered.map((entry) => {
                 const Icon = DISCIPLINE_ICONS[entry];
                 return (
@@ -367,7 +378,7 @@ export function NewDialog(props: {
                     )}
                   >
                     <Icon className="size-3.5 shrink-0" aria-hidden="true" />
-                    {entry}
+                    {t(entry)}
                   </button>
                 );
               })}
@@ -375,7 +386,7 @@ export function NewDialog(props: {
             <div className="flex min-w-0 flex-col gap-4">
               <div
                 role="listbox"
-                aria-label="Templates"
+                aria-label={t("Templates")}
                 className="grid gap-2 sm:grid-cols-2 md:grid-cols-1"
               >
                 {offers
@@ -409,14 +420,18 @@ export function NewDialog(props: {
                               availability.on ? "text-foreground" : "text-muted-foreground",
                             )}
                           >
-                            {template.label}
+                            {template.file === undefined ? t(template.label) : template.label}
                           </span>
                           <span className="text-xs leading-snug text-muted-foreground">
-                            {template.description}
+                            {template.file === undefined
+                              ? t(template.description)
+                              : template.description}
                           </span>
                           {availability.on ? null : (
                             <span className="sr-only">
-                              Needs the {skillName(availability.skill, skills)} skill
+                              {t("Needs the {name} skill", {
+                                name: skillName(availability.skill, skills),
+                              })}
                             </span>
                           )}
                         </span>
@@ -426,7 +441,7 @@ export function NewDialog(props: {
               </div>
               {discipline === "Documents" && (props.onAddTemplate || props.onShowTemplates) ? (
                 <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
-                  <span>Your own formats, such as a client's PRD:</span>
+                  <span>{t("Your own formats, such as a client's PRD:")}</span>
                   {props.onAddTemplate ? (
                     <Button
                       variant="outline"
@@ -434,7 +449,7 @@ export function NewDialog(props: {
                       onClick={() => void props.onAddTemplate?.()}
                     >
                       <FilePlusIcon />
-                      Add a template
+                      {t("Add a template")}
                     </Button>
                   ) : null}
                   {props.onShowTemplates ? (
@@ -444,7 +459,7 @@ export function NewDialog(props: {
                       onClick={() => void props.onShowTemplates?.()}
                     >
                       <FolderOpenIcon />
-                      Templates folder
+                      {t("Templates folder")}
                     </Button>
                   ) : null}
                 </div>
@@ -462,16 +477,16 @@ export function NewDialog(props: {
                   onExampleOpened={() => props.onOpenChange(false)}
                 />
                 {needsPart ? (
-                  <Field label="Part">
+                  <Field label={t("Part")}>
                     {props.parts.length === 0 ? (
                       <span className="text-xs text-muted-foreground">
-                        No parts in this project yet. Start with a part.
+                        {t("No parts in this project yet. Start with a part.")}
                       </span>
                     ) : (
                       <Select value={part ?? ""} onValueChange={(value) => setPart(value || null)}>
-                        <SelectTrigger size="sm" className="w-full" aria-label="Part">
+                        <SelectTrigger size="sm" className="w-full" aria-label={t("Part")}>
                           <SelectValue>
-                            {part === null ? "Choose a part" : partShown(part)}
+                            {part === null ? t("Choose a part") : partShown(part)}
                           </SelectValue>
                         </SelectTrigger>
                         <SelectPopup alignItemWithTrigger={false} sideOffset={6}>
@@ -486,7 +501,7 @@ export function NewDialog(props: {
                   </Field>
                 ) : !named ? null : (
                   <>
-                    <Field label="Name" htmlFor={`${id}-name`}>
+                    <Field label={t("Name")} htmlFor={`${id}-name`}>
                       <Input
                         id={`${id}-name`}
                         value={name}
@@ -495,7 +510,7 @@ export function NewDialog(props: {
                     </Field>
                     {/* Where the file goes is the agent's to keep tidy in Studio. */}
                     {plainWords ? null : (
-                      <Field label="Folder" htmlFor={`${id}-folder`}>
+                      <Field label={t("Folder")} htmlFor={`${id}-folder`}>
                         <Input
                           id={`${id}-folder`}
                           value={folder}
@@ -506,27 +521,27 @@ export function NewDialog(props: {
                   </>
                 )}
                 {writesDocument || isPart ? null : (
-                  <Field label="Units">
+                  <Field label={t("Units")}>
                     <Select
                       value={units}
                       onValueChange={(value) => setUnits(value === "in" ? "in" : "mm")}
                     >
-                      <SelectTrigger size="sm" className="w-full" aria-label="Units">
-                        <SelectValue>{units === "in" ? "Inches" : "Millimeters"}</SelectValue>
+                      <SelectTrigger size="sm" className="w-full" aria-label={t("Units")}>
+                        <SelectValue>{units === "in" ? t("Inches") : t("Millimeters")}</SelectValue>
                       </SelectTrigger>
                       <SelectPopup alignItemWithTrigger={false} sideOffset={6}>
                         <SelectItem hideIndicator value="mm">
-                          Millimeters
+                          {t("Millimeters")}
                         </SelectItem>
                         <SelectItem hideIndicator value="in">
-                          Inches
+                          {t("Inches")}
                         </SelectItem>
                       </SelectPopup>
                     </Select>
                   </Field>
                 )}
                 {isPart ? null : (
-                  <Field label="What it is" htmlFor={`${id}-description`}>
+                  <Field label={t("What it is")} htmlFor={`${id}-description`}>
                     <Textarea
                       id={`${id}-description`}
                       size="sm"
@@ -534,16 +549,16 @@ export function NewDialog(props: {
                       onChange={(event) => setDescription(event.target.value)}
                       placeholder={
                         writesDocument
-                          ? "Anything it should say, or leave out"
+                          ? t("Anything it should say, or leave out")
                           : needsPart
-                            ? "Anything the agent should know: loads, machine, finish"
-                            : "Size, features, what it attaches to"
+                            ? t("Anything the agent should know: loads, machine, finish")
+                            : t("Size, features, what it attaches to")
                       }
                     />
                   </Field>
                 )}
                 {props.newProject ? (
-                  <Field label="Location" htmlFor={`${id}-location`}>
+                  <Field label={t("Location")} htmlFor={`${id}-location`}>
                     <ProjectLocationInput
                       id={`${id}-location`}
                       value={location ?? newProjectsFolder.folder ?? ""}
@@ -554,7 +569,7 @@ export function NewDialog(props: {
                 {/* A part's file is the next name free in its folder, known once it is made. */}
                 {plainWords || !named || isPart || name.trim() === "" ? null : (
                   <p className="text-xs text-muted-foreground">
-                    Saved as {(folder.trim() || selected.folder).replace(/\/+$/, "")}/
+                    {t("Saved as")} {(folder.trim() || selected.folder).replace(/\/+$/, "")}/
                     {fileStem(name)}
                     {writesDocument ? ".md" : ""}
                   </p>
@@ -566,7 +581,7 @@ export function NewDialog(props: {
         <DialogFooter>
           <BrowseLibrary onBrowse={() => props.onOpenChange(false)} />
           <Button variant="outline" size="sm" onClick={() => props.onOpenChange(false)}>
-            Cancel
+            {t("Cancel")}
           </Button>
           {/* One that can't be made now: Create is off, and the panel's sentence says why. */}
           <Button
@@ -575,7 +590,7 @@ export function NewDialog(props: {
             disabled={!ready}
             aria-describedby={needs === null ? undefined : `${id}-needs`}
           >
-            {creating ? "Creating…" : "Create"}
+            {creating ? t("Creating…") : t("Create")}
           </Button>
         </DialogFooter>
       </DialogPopup>

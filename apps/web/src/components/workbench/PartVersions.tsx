@@ -1,3 +1,4 @@
+import { useStudioText } from "./i18n/useStudioText";
 import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/models";
 import type { EnvironmentId, ScopedThreadRef } from "@t3tools/contracts";
 import { studioFolderKey } from "@t3tools/shared/studioProjects";
@@ -86,6 +87,7 @@ export function PartVersions(props: {
   /** The chat's composer, where a restore's note to the agent goes quietly, as a hand edit's does. */
   readonly composerRef?: ComposerHandleRef | null;
 }) {
+  const t = useStudioText();
   useNowMinute();
   const post = useCadService(props.threadRef);
   const [chosenKey, setChosenKey] = useState<string | null>(null);
@@ -143,6 +145,11 @@ export function PartVersions(props: {
     section.current?.scrollIntoView({ block: "start", behavior: "smooth" });
   }, [asked, folded, onFold, request, revealAt, revealed]);
 
+  // Keep the original version label in the note sent to the agent.
+  const displayLabel = (label: string) =>
+    label.startsWith("Version ")
+      ? t("Version {count}", { count: label.slice("Version ".length) })
+      : t(label);
   const choices: VersionChoice[] =
     versions === null
       ? []
@@ -207,7 +214,7 @@ export function PartVersions(props: {
     if ("error" in result) {
       toastManager.add({
         type: "error",
-        title: `Couldn't restore ${newer.label}`,
+        title: t("Couldn't restore {name}", { name: displayLabel(newer.label) }),
         description: plainRestoreError(result.error),
       });
       return;
@@ -219,8 +226,11 @@ export function PartVersions(props: {
     );
     toastManager.add({
       type: "success",
-      title: `Restored ${newer.label} of ${part.file.title}`,
-      ...(result.kept === null ? {} : { description: "What you had is kept as a version." }),
+      title: t("Restored {version} of {name}", {
+        version: displayLabel(newer.label),
+        name: part.file.title,
+      }),
+      ...(result.kept === null ? {} : { description: t("What you had is kept as a version.") }),
     });
     // The newest version, the one just restored, against what was there before it (a chip's
     // request for a turn's version lets go).
@@ -245,15 +255,15 @@ export function PartVersions(props: {
     if (result._tag === "Failure") {
       toastManager.add({
         type: "error",
-        title: "Couldn't start keeping versions",
-        description: "The files in the folder are as they were.",
+        title: t("Couldn't start keeping versions"),
+        description: t("The files in the folder are as they were."),
       });
       return;
     }
     toastManager.add({
       type: "success",
-      title: "Versions are kept from now on",
-      description: "Each time the agent changes a part, a version is kept.",
+      title: t("Versions are kept from now on"),
+      description: t("Each time the agent changes a part, a version is kept."),
     });
     setRestores((count) => count + 1);
   };
@@ -264,7 +274,7 @@ export function PartVersions(props: {
   return (
     <div ref={section} className="@3xl:col-span-2 scroll-mt-4">
       <OverviewModule
-        title="Versions"
+        title={t("Versions")}
         {...(versions === null ? {} : { count: versions.length })}
         wide
         folded={props.folded}
@@ -279,7 +289,7 @@ export function PartVersions(props: {
                 setChosenKey(value);
               }}
             >
-              <SelectTrigger size="sm" variant="ghost" aria-label="Part">
+              <SelectTrigger size="sm" variant="ghost" aria-label={t("Part")}>
                 <SelectValue>{part.file.title}</SelectValue>
               </SelectTrigger>
               <SelectPopup alignItemWithTrigger={false} sideOffset={6}>
@@ -295,26 +305,23 @@ export function PartVersions(props: {
       >
         <div className="flex flex-col gap-3">
           {part === null ? (
-            <p className="text-xs text-muted-foreground">No part yet, so no versions.</p>
+            <p className="text-xs text-muted-foreground">{t("No part yet, so no versions.")}</p>
           ) : listed === null ? (
-            <p className="text-xs text-muted-foreground">Reading the versions.</p>
+            <p className="text-xs text-muted-foreground">{t("Reading the versions.")}</p>
           ) : versions === null && !needsGit && keepsNoVersions(listed.error) ? (
             <div className="flex flex-wrap items-center gap-2 rounded-lg border border-border p-3">
               <p className="min-w-0 flex-1 text-xs text-muted-foreground">
                 {plainVersionsError(listed.error)}
               </p>
               <Button size="sm" disabled={starting} onClick={() => void keepVersions()}>
-                {starting ? "Starting…" : "Keep versions"}
+                {starting ? t("Starting…") : t("Keep versions")}
               </Button>
             </div>
           ) : versions === null ? (
             <p className="text-xs text-muted-foreground">
               {needsGit ? (
                 <>
-                  {
-                    // oxlint-disable-next-line t3code/studio-engineering-words -- Names the program the person must install.
-                    "Versions are off until git is installed. "
-                  }
+                  {t("Versions are off until git is installed. ")}
                   <GitInstallSteps environmentId={props.environmentId} />
                 </>
               ) : (
@@ -323,12 +330,14 @@ export function PartVersions(props: {
             </p>
           ) : versions.length === 0 ? (
             <p className="text-xs text-muted-foreground">
-              No versions yet. Each time the agent changes {part.file.title}, a version is kept.
+              {t("No versions yet. Each time the agent changes {name}, a version is kept.", {
+                name: part.file.title,
+              })}
             </p>
           ) : (
             <>
               <ol
-                aria-label={`Versions of ${part.file.title}`}
+                aria-label={t("Versions of {name}", { name: part.file.title })}
                 className="flex flex-col border-t border-border"
               >
                 {shown.map((choice) => {
@@ -346,7 +355,7 @@ export function PartVersions(props: {
                         )}
                       >
                         <span className="w-20 shrink-0 font-medium text-foreground">
-                          {choice.label}
+                          {displayLabel(choice.label)}
                         </span>
                         <span className="min-w-0 flex-1 truncate text-muted-foreground">
                           {choice.detail}
@@ -362,20 +371,24 @@ export function PartVersions(props: {
                   onClick={() => setAll((value) => !value)}
                   className="self-start text-xs text-muted-foreground underline-offset-2 outline-none hover:text-foreground hover:underline focus-visible:underline"
                 >
-                  {all ? "Show fewer" : `All versions (${choices.length})`}
+                  {all ? t("Show fewer") : t("All versions ({count})", { count: choices.length })}
                 </button>
               ) : null}
               {newer === null || !restorable ? null : (
                 <div className="flex flex-wrap items-center gap-2 rounded-lg border border-border p-3">
                   <p className="min-w-0 flex-1 text-xs text-muted-foreground">
-                    {newer.label} of {part.file.title}, {newer.detail}
+                    {t("{version} of {name}, {detail}", {
+                      version: displayLabel(newer.label),
+                      name: part.file.title,
+                      detail: newer.detail,
+                    })}
                   </p>
                   <Button
                     size="sm"
                     disabled={restoring || post === null}
                     onClick={() => void restore()}
                   >
-                    {restoring ? "Restoring…" : "Restore this version"}
+                    {restoring ? t("Restoring…") : t("Restore this version")}
                   </Button>
                 </div>
               )}

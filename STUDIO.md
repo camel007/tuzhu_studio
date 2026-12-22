@@ -1,5 +1,9 @@
 # text-to-cad Studio
 
+For the Windows development build in this repository, see [Tuzhu Studio](tuzhu/README.md).
+Its CAD pin comes from `codex/tuzhu-studio-base` in this repository. The upstream project structure,
+maintainer roles and release process are documented below.
+
 T3 Code made into a hardware app: agents design parts with the text-to-cad plugin, and the CAD
 view follows their work beside the thread. It lives in this repository, on `main`.
 Studio's laws are at the top of [AGENTS.md](AGENTS.md).
@@ -25,8 +29,8 @@ Studio is three codebases, each kept where it can be told apart:
 T3 Code moves fast (well over a thousand commits a week), so merge `upstream` weekly; afterwards
 `scripts/studio-t3-edits.sh --write` brings the list up to date, and its diff shows what changed.
 
-The setup fetches it (`git submodule update --init text-to-cad`; not `--recurse-submodules`,
-which trips on the vendored `.repos` tree's gitlinks). Set it up on a Mac with
+The setup fetches the pinned CAD tree with `git submodule update --init text-to-cad`.
+The optional references under `.repos` are skipped. Set it up on a Mac with
 `scripts/setup-studio.sh`, after Apple's command line tools and Node 24, and again after pulling.
 It fetches the text-to-cad submodule at its pin, installs the packages (the repository's own vp, run through npx when
 none is installed), fetches Electron, makes `text-to-cad/.venv` with uv (`uv sync --locked`,
@@ -43,8 +47,8 @@ built (`npm run build:packages` in `text-to-cad/`) before Studio starts.
 `release/Studio-<version>-arm64.dmg`, which needs nothing else on an Apple silicon Mac. Its first
 screen installs Claude Code and signs in, so the person needs only their own Claude subscription.
 Its last step checks the built app (`scripts/studio-app-check.py`): with the app's own Python and a
-scratch home, it imports every package a skill's part script names in its header, rebuilds all five examples, compares each STEP with the one shipped and solves every
-strength study, held to the answer the example ships with. Last, it fails if any of that wrote outside the CAD
+scratch home, it imports every package a skill's part script names in its header, rebuilds the examples, compares their STEP exports with the shipped files and checks the
+solver against a separate load case. Last, it fails if any of that wrote outside the CAD
 tools' own folders in the scratch home, where a text-to-cad installed beside Studio keeps its data
 (Jake's condition for Studio's own copy). Then `scripts/studio-app-open-check.mjs`
 starts the app. Both run on a writable copy of the disk image's app, as a person's Applications
@@ -241,8 +245,8 @@ tests), and reaches `main` within the hour. It uses the bump's token.
    Then fast-forward `studio-base` to `bump/<version>` and merge the review.
 3. **Build.** Windows with Run workflow on `studio-windows.yml`, Mac with the signed build under
    Each release. Both check what they built, and either failing means no release:
-   `scripts/studio-app-check.py` rebuilds all five examples and compares each STEP with the one
-   shipped, then solves their studies, and `scripts/studio-app-open-check.mjs` starts the app on a
+   `scripts/studio-app-check.py` rebuilds the examples and compares each STEP with the one
+   shipped, then checks the solver, and `scripts/studio-app-open-check.mjs` starts the app on a
    scratch home and fails on a blank window or an error screen.
 4. **Notes.** Write `release/notes.md`. The app shows the body's last 8 lines, last first, and
    ignores everything after `## Full changelog`, so keep at most 7 plain bullets with text-to-cad
